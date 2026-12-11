@@ -9,39 +9,14 @@ description: |-
 
 # iru_custom_script (Resource)
 
-Manages one Iru Custom Script, including audit/remediation content and Self Service settings. Import by Library Item UUID. No blueprint assignments are managed.
+Manages a Custom Script Library Item, including its remediation script and Self Service settings.
 
-Script and remediation contents remain in Terraform state even though Terraform
-redacts them in displays. Do not embed credentials. New items default to inactive,
-no restart, no Self Service, and execution frequency `once`. An absent remediation script is omitted on creation. Clearing existing remediation
-content is currently blocked: live testing returned HTTP 400 for an empty value.
-No alternative null/removal contract is verified. Retain the existing content;
-the provider will not replace or delete a Script to clear this field. Self Service
-transitions still require isolated live acceptance testing.
+New items default to inactive, no restart, not in Self Service and `execution_frequency = "once"`.
 
-Creation omits absent remediation content. Updates keep a nonblank name and send
-only changed optional content, flags and Self Service settings. An unchanged
-empty remediation field is not resent by a name-only update; changing existing
-remediation to an empty string is rejected during planning and before PATCH.
-
-Destroy permanently deletes the Library Item and can affect assignments managed
-elsewhere. Review the plan and consider Terraform `prevent_destroy` where needed.
-This resource cannot inspect or protect external assignments. Writes are never
-automatically retried. After an ambiguous creation error, inspect Iru and import
-any created item before retrying. If a creation response supplies a valid ID but
-later validation fails, the provider retains that ID for recovery.
-
-Legacy responses that omit Self Service metadata while using `no_enforcement`
-are rejected because their settings cannot be reconstructed safely. The provider
-does not send undocumented null values to clear hidden category metadata.
-
-Iru can strip outer script whitespace. Known configured spelling is retained for
-equivalent responses; substantive changes remain drift. Imported scripts should
-match the returned content for the first no-op plan. If your local file differs
-only by the outer whitespace removed by Iru, use `script = trimspace(file("audit.sh"))`
-when adopting it. Import cannot reconstruct the original file's formatting.
-Import and plan perform no API writes; review any substantive content difference
-before applying it.
+- Script content is sensitive: redacted in output but stored in state. Don't embed credentials.
+- Iru trims surrounding whitespace from scripts. Use `trimspace(file("script.sh"))` when the local file has a trailing newline.
+- Iru rejects clearing an existing remediation script, so the provider refuses that change.
+- Writes are not retried. If a create fails partway, check Iru and import the item before applying again.
 
 ## Example Usage
 
@@ -83,21 +58,12 @@ resource "iru_custom_script" "example" {
 
 ## Import
 
-Import uses the existing Library Item UUID. Names and composite IDs are rejected.
-Refresh populates state; matching configuration is still required for a no-op
-plan. Omitted static defaults can plan changes to imported settings, including
-disabling an active item or changing its execution frequency. Inspect the plan
-and configure all existing values you intend to retain before applying.
+Import by Library Item UUID and match the returned script and settings so the first plan shows no changes.
 
 
 ```shell
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 
-# Synthetic UUID: replace with the existing Library Item ID before use.
 terraform import iru_custom_script.example 11111111-2222-4333-8444-555555555555
 ```
-
-
-The implementation follows the [official Custom Scripts API](https://api-docs.iru.com/)
-and uses synthetic fixtures. No blueprint/device assignment API is implemented.
