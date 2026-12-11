@@ -23,3 +23,5 @@ Never move or reuse a tag; release a new version instead. If a run fails after c
 - `registry-release` environment: `nicholas-r-king` as required reviewer, a tag rule for `v*`, secrets `GPG_PRIVATE_KEY` and `PASSPHRASE`, and variables `GPG_FINGERPRINT` and `IRU_RELEASE_SETUP=reviewers-and-signing-configured`.
 - Repository variable `IRU_RELEASE_ENABLED=true`.
 - The signing key's public half registered with the Terraform Registry namespace.
+
+If the release published but its Registry checks didn't run, run the **Verify Registry release** workflow with the tag, its full commit SHA and the signing key fingerprint.

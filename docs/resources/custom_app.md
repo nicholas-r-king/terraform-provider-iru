@@ -9,71 +9,15 @@ description: |-
 
 # iru_custom_app (Resource)
 
-Manages one Custom App Library Item using an existing file_key or a local source_file/source_sha256 upload. Does not delete detached S3 artifacts, expose signed URLs, or manage assignments. Import by Library Item UUID.
+Manages a Custom App Library Item, uploading the installer from a local file or using one already in Iru.
 
-Configure an existing `file_key`, or set `source_file` and
-`source_sha256 = filesha256(...)` to use the documented
-[Iru upload workflow](https://api-docs.iru.com/). Local bytes are hashed before
-requesting an upload ticket and while streaming to S3. The Iru bearer token is
-never sent to S3, and signed upload credentials are not stored in state.
-Metadata-only updates retain the existing installer; changing the configured
-checksum uploads new bytes and replaces its reference in place.
+Set `file_key` to use an installer already uploaded to Iru, or set `source_file` and `source_sha256 = filesha256(...)` to upload one. Changing `source_sha256` uploads the new installer and updates the item in place; metadata-only changes keep the existing installer. Uploads are limited to 5 GiB.
 
-Local `source_file` uploads are limited to **5 GiB by this provider**. This uses
-the existing signed S3 form workflow. The current
-[Iru Mac Custom App guide](https://docs.iru.com/en/endpoint/library/library-items-profiles/configure-the-custom-apps-library-item)
-advertises a 30 GB UI limit, but that larger upload workflow is not implemented
-or verified here. Do not assume the UI limit applies to this provider's upload
-API path or simply raise the local bound without a supported contract.
-The UI's During/After Liftoff timing setting is not modeled by this resource or
-the configuration data source; its supported read/write API contract is unverified.
-
-Creation omits absent optional script/location fields. Updates retain a nonblank
-name and omit unchanged optional fields rather than resending blank defaults.
-Changed empty script values still request clearing, and installer replacement
-still sends its explicit new file key.
-
-The public API documents no detached-upload deletion operation. Destroy deletes
-the Library Item and retains any underlying upload artifacts. A failed or
-ambiguous upload can leave an orphan; no automatic replay or cleanup is attempted.
-Reported `sha256` and `file_size` remain null when omitted by the API. A changed
-remote installer hash is drift. If Iru omits the hash but changes the file key,
-a managed local source is conservatively uploaded again rather than assuming
-that its bytes still match.
-
-After a verified local-source upload, the provider waits five seconds before
-the first Library Item write, matching Iru's
-[irupkg upload flow](https://github.com/kandji-inc/irupkg/blob/3fe1ec778c9e9fe7e7f7308dc8785c90e431df68/src/irupkg/helpers/utils.py).
-This grace period does not prove processing readiness. Custom Apps have no
-documented upload-status endpoint in the reviewed public API; the separate IPA
-status endpoint must not be guessed for Custom Apps.
-
-Create/update are never automatically replayed, including HTTP 503 while an
-installer may be processing. After an ambiguous creation failure, inspect Iru
-and import any existing Library Item before retrying. A valid returned UUID is
-retained when later response validation fails.
-Terraform marks a creation error tainted. Verify the persisted item and its full
-configuration before deliberately untainting or removing/re-importing its state;
-do not accept a replacement plan blindly.
-
-New items default to inactive, no restart and no Self Service. Continuous
-enforcement requires an audit script; `no_enforcement` requires Self Service and
-an existing category UUID. Hidden category clearing is not assumed. Scripts are
-sensitive in displays but remain in state. Destroy permanently deletes the
-Library Item and can affect external assignments. Consider Terraform
-`prevent_destroy` where appropriate.
-Only the observed removal of final CR/LF characters is treated as equivalent
-script spelling. Leading whitespace and spaces/tabs remain meaningful drift.
-Imported scripts should match returned content for the first no-op plan.
-
-Installer keys are sensitive in normal Terraform displays, matching the
-configuration lookups, because they can reveal private paths and names. This is
-redaction, not encryption: keys remain in state and machine-readable plan/state
-JSON. Outputs exposing `file_key` must declare `sensitive = true`; it cannot be
-used as a `for_each` instance key. Use stable public labels for addressing and
-review dependent expressions before upgrading. Existing installer values and
-state schema are unchanged; a refresh can persist the new sensitivity metadata
-without an API write or object replacement.
+- New items default to inactive, no restart and not in Self Service.
+- `install_enforcement = "continuously_enforce"` requires an audit script. `"no_enforcement"` requires Self Service and a category.
+- Scripts and `file_key` are sensitive: they are redacted in output but stored in state. Outputs that expose them must be `sensitive = true`.
+- Iru provides no API to delete uploaded files, so destroying the item leaves its upload behind.
+- Writes are not retried. If a create fails partway, check Iru and import the item before applying again.
 
 ## Example Usage
 
@@ -81,7 +25,6 @@ without an API write or object replacement.
 ```terraform
 # SPDX-License-Identifier: MPL-2.0
 
-# Synthetic key: replace with a completed upload's actual file_key.
 resource "iru_custom_app" "example" {
   name                = "Synthetic app example"
   file_key            = "companies/companies/11111111-2222-4333-8444-555555555555/library/custom_apps/synthetic.pkg"
@@ -91,7 +34,6 @@ resource "iru_custom_app" "example" {
   restart             = false
 }
 
-# Alternative: upload a local installer. Replace the path with your package.
 resource "iru_custom_app" "local_installer" {
   name          = "Local installer example"
   source_file   = "./installers/example.pkg"
@@ -114,16 +56,16 @@ resource "iru_custom_app" "local_installer" {
 
 - `active` (Boolean) Whether the item is active and installable. Defaults to false.
 - `audit_script` (String, Sensitive) Audit script for continuously_enforce only. Content remains in state.
-- `file_key` (String, Sensitive) Existing uploaded installer key, or the result of a source_file upload. Configure either this or source_file at creation. Omit both to adopt an imported item's key. Sensitive in displays because keys may reveal private paths/names; retained in state.
-- `install_enforcement` (String) install_once, continuously_enforce, or no_enforcement. Continuous enforcement requires audit_script; no enforcement requires Self Service and a category.
+- `file_key` (String, Sensitive) Key of an installer already uploaded to Iru, or of the one uploaded from `source_file`. Set this or `source_file` at creation; leave both unset on import to keep the existing installer. Sensitive.
+- `install_enforcement` (String) `install_once`, `continuously_enforce` or `no_enforcement`. `continuously_enforce` requires `audit_script`; `no_enforcement` requires Self Service and a category.
 - `postinstall_script` (String, Sensitive) Postinstall script; empty string clears it. Content remains in state.
 - `preinstall_script` (String, Sensitive) Preinstall script; empty string clears it. Content remains in state.
 - `restart` (Boolean) Restart after installation. Defaults to false.
 - `self_service_category_id` (String) Existing category UUID, managed only while Self Service is enabled.
 - `self_service_recommended` (Boolean) Recommend in Self Service; requires Self Service.
 - `show_in_self_service` (Boolean) Display in Self Service; requires an existing category UUID.
-- `source_file` (String) Local installer path to stream through the documented Iru/S3 upload workflow. Requires source_sha256 and conflicts with a configured file_key. Changing only the path without changing bytes does not upload again.
-- `source_sha256` (String) Planned SHA256 of source_file; use filesha256(). Verified before and during upload. Changed bytes upload a new installer in place; metadata updates retain the existing key.
+- `source_file` (String) Local installer to upload. Requires `source_sha256`; conflicts with `file_key`.
+- `source_sha256` (String) SHA-256 of `source_file`, from `filesha256()`. Changing it uploads the new installer.
 - `unzip_location` (String) Extraction destination required for zip installers.
 
 ### Read-Only
@@ -134,18 +76,12 @@ resource "iru_custom_app" "local_installer" {
 
 ## Import
 
-Import by Library Item UUID. Omit `file_key`, `source_file` and `source_sha256` to
-adopt the existing installer key, or configure a matching `file_key`. Local source
-paths cannot be recovered from Iru during import. Match installation type and
-all nondefault settings before applying. Omitted defaults can deactivate an
-imported app, clear scripts or change installation/Self Service settings. Matching
-configuration gives a no-op plan; import itself performs no write.
+Import by Library Item UUID. Leave `file_key`, `source_file` and `source_sha256` unset to keep the existing installer, and match the remaining settings so the first plan shows no changes.
 
 
 ```shell
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 
-# Synthetic UUID: replace with the existing Library Item ID.
 terraform import iru_custom_app.example 11111111-2222-4333-8444-555555555555
 ```

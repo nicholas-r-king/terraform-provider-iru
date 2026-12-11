@@ -8,9 +8,9 @@ description: |-
 
 # iru_blueprint_templates (Data Source)
 
-Lists built-in Blueprint template identities and category names for selecting a create/clone source. Template IDs are positive integers represented as strings, suitable for iru_blueprint.source_id with source_type=template. Excludes parameter definitions and descriptions. Results are complete, bounded and sorted by numeric template ID.
+Lists Iru's built-in Blueprint templates, sorted by ID.
 
-The catalog response groups templates by category. This lookup flattens only IDs and names, validates every page, and sorts by numeric template ID. It excludes parameter definitions and descriptions. The returned string ID is suitable for iru_blueprint.source_id when source_type is template; template cloning does not make parameter definitions writable.
+Template IDs can be used as `iru_blueprint.source_id` with `source_type = "template"`.
 
 ## Example Usage
 
@@ -25,8 +25,8 @@ data "iru_blueprint_templates" "available" {}
 
 ### Read-Only
 
-- `id` (String) Logical catalog identifier: blueprint_templates.
-- `templates` (Attributes List) Template/catalog identity projection. (see [below for nested schema](#nestedatt--templates))
+- `id` (String) Always `blueprint_templates`.
+- `templates` (Attributes List) Available templates. (see [below for nested schema](#nestedatt--templates))
 
 <a id="nestedatt--templates"></a>
 ### Nested Schema for `templates`

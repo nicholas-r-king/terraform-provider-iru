@@ -8,9 +8,7 @@ description: |-
 
 # iru_device (Data Source)
 
-Reads only assignment metadata for one exact device UUID. It omits names, serial numbers, user email/name, inventory, secrets and operational history. Makes no mutations.
-
-Only the documented exact-UUID GET is used. A missing object reports an error; the lookup does not create a replacement or modify assignments. Omitted API status fields remain null rather than becoming invented defaults.
+Reads a device's assignment metadata by UUID.
 
 ## Example Usage
 
@@ -27,12 +25,12 @@ data "iru_device" "example" {
 
 ### Required
 
-- `device_id` (String) Exact device record UUID. For ADE this is the ADE-device UUID, not its enrolled MDM record.
+- `device_id` (String) Device UUID. For ADE devices, the ADE device UUID.
 
 ### Read-Only
 
 - `asset_tag` (String) Assigned asset tag, or null when empty.
 - `blueprint_id` (String) Assigned Blueprint UUID. ADE routing is represented by an empty string.
 - `id` (String) Canonical device UUID.
-- `tags` (Set of String) Observed assigned tag names. ADE returns null when the field is unreported; an empty set is an observed empty list. This lookup never assigns or clears tags.
+- `tags` (Set of String) Assigned tag names; null when Iru doesn't report them.
 - `user_id` (String) Assigned directory-user UUID, or null when unassigned.

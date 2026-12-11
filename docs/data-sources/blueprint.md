@@ -9,15 +9,9 @@ description: |-
 
 # iru_blueprint (Data Source)
 
-Reads one existing Blueprint by exact UUID. Exposes only ID, name and type; no enrollment codes, settings or device inventory.
+Reads a Blueprint's ID, name and type by UUID.
 
-Supply the exact existing Blueprint UUID. Input UUID spelling is preserved;
-`id` returns its canonical lowercase form. Names and partial matches are not
-selectors. Missing objects or invalid responses produce diagnostics.
-
-Only `id`, `name` and `type` are returned. Enrollment codes, Blueprint settings,
-device counts and inventory are not exposed. This data source does not create
-or change Blueprints, enrollment settings or Library Item assignments.
+Returns only `id`, `name` and `type`.
 
 ## Example Usage
 
@@ -25,7 +19,6 @@ or change Blueprints, enrollment settings or Library Item assignments.
 ```terraform
 # SPDX-License-Identifier: MPL-2.0
 
-# Synthetic UUID: replace with an existing Blueprint ID.
 data "iru_blueprint" "selected" {
   blueprint_id = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
 }

@@ -8,13 +8,9 @@ description: |-
 
 # iru_ade_public_key (Data Source)
 
-Reads the tenant's public ADE bootstrap PEM for creating an MDM server connection in Apple Business Manager. Returns public material only and makes no mutations. Parsing checks public certificate/key syntax, not certificate trust, validity dates, or ABM account suitability.
+Reads the tenant's public key to upload to Apple Business Manager when creating an MDM server.
 
-The lookup uses only `GET /api/v1/integrations/apple/ade/public_key/`. The documented response is a PEM certificate for creating an MDM server connection in Apple Business Manager (ABM). Save the returned `public_key_pem` as a `.pem` file through your approved workflow and upload that public material to ABM. Obtaining the resulting Apple server token and configuring an ADE integration remain separate steps.
-
-Accepted encodings are one `CERTIFICATE`, PKIX `PUBLIC KEY`, or PKCS#1 `RSA PUBLIC KEY` PEM block with a supported, parseable public key. Exterior whitespace is preserved. Private keys, multiple blocks, PEM headers, malformed PEM/DER, and other leading/trailing content produce errors without exposing the response body. Certificate parsing does not verify a trust chain, certificate signature, validity period, or suitability for your ABM account.
-
-`sha256` and `id` identify the exact response bytes, including whitespace; they are not normalized key fingerprints. The public PEM and digest remain in Terraform state. This lookup does not download or expose an Apple server token, generate keys, create integrations, or modify enrollment assignments. Missing/unauthorized responses remain errors.
+Returns the PEM to upload to Apple Business Manager when creating an MDM server. `sha256` is a digest of the exact response, not a key fingerprint.
 
 ## Example Usage
 
@@ -37,6 +33,6 @@ output "ade_public_key_response_sha256" {
 
 ### Read-Only
 
-- `id` (String) Logical ID equal to sha256 of the exact API response bytes. Changes when the response changes.
-- `public_key_pem` (String) Exact public certificate/key PEM response, including whitespace. Stored in Terraform state. Private key blocks, malformed PEM/DER, multiple blocks, PEM headers, and other content are rejected.
-- `sha256` (String) Lowercase SHA256 digest of the exact API response bytes, including formatting. This is not a normalized public-key fingerprint or a trust assertion.
+- `id` (String) Same as `sha256`.
+- `public_key_pem` (String) PEM-encoded public certificate or key, exactly as returned.
+- `sha256` (String) SHA-256 of the response, including formatting. Not a key fingerprint.

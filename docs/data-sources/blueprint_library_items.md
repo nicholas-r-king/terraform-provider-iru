@@ -7,9 +7,9 @@ description: |-
 
 # iru_blueprint_library_items (Data Source)
 
-Lists the complete flattened Library Item membership of one Blueprint, classic or Assignment Map, by exact UUID. Read-only: it reports which Library Items the Blueprint contains, not where they sit in an Assignment Map or under which conditions. Results are complete, bounded and sorted by Library Item UUID.
+Lists the Library Items a Blueprint contains, sorted by UUID. Works for classic Blueprints and Assignment Maps; placement within a map is not reported.
 
-Works for classic Blueprints and Assignment Maps. The Iru listing is flat: it shows that a Library Item is in the Blueprint, not which Assignment Map node holds it or which conditions apply, so this lookup cannot detect an item moved between nodes. Pair it with a `check` block to warn on plan when membership changes outside Terraform. Every page is validated; a missing Blueprint or a failed page is an error, never an empty membership. Built-in Library Items appear by UUID and name even though their content is not otherwise readable.
+Lists which Library Items a Blueprint contains, including built-in items, for classic Blueprints and Assignment Maps. Iru's API doesn't expose where an item sits in a map, so moving an item between nodes isn't detected. Pair it with a `check` block to flag changes made outside Terraform on every plan.
 
 ## Example Usage
 
@@ -35,7 +35,7 @@ check "production_membership" {
 
 ### Required
 
-- `blueprint_id` (String) Exact Blueprint UUID. Names are not accepted.
+- `blueprint_id` (String) Blueprint UUID.
 
 ### Read-Only
 
@@ -43,7 +43,7 @@ check "production_membership" {
 - `blueprint_type` (String) Blueprint type as Iru reports it, such as map or classic.
 - `id` (String) Blueprint UUID, lowercase.
 - `library_item_ids` (Set of String) The same Library Item UUIDs as a set, for comparison against an expected membership.
-- `library_items` (Attributes List) Library Item identity projection, sorted by UUID. Excludes content, status and Assignment Map node placement. (see [below for nested schema](#nestedatt--library_items))
+- `library_items` (Attributes List) Library Items in the Blueprint, sorted by UUID. (see [below for nested schema](#nestedatt--library_items))
 
 <a id="nestedatt--library_items"></a>
 ### Nested Schema for `library_items`

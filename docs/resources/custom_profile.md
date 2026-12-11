@@ -9,34 +9,13 @@ description: |-
 
 # iru_custom_profile (Resource)
 
-Manages one Iru Custom Profile Library Item with explicit target platforms. Does not manage assignments or device inventory. Import by Library Item UUID.
+Manages a Custom Profile Library Item.
 
-Provide unsigned XML plist content and explicitly enable at least one supported
-`runs_on_*` platform. All target flags and `active` default to false. Signed
-binary profiles and Android/Windows write fields are outside this resource's
-scope. XML is checked for syntax and a single plist root; Iru validates the actual
-MDM payload. External entities are not fetched. Content is not arbitrarily
-reformatted: whitespace inside XML string/data values can be meaningful.
-Iru generates the outer `PayloadUUID`, `PayloadIdentifier`, and
-`PayloadDisplayName` from the Library Item, and may add `PayloadScope=System`
-when omitted. The provider preserves configured XML only after verifying that
-identifier and display name against the returned item, requiring a valid generated
-payload UUID, and comparing the remaining plist. The generated payload UUID is
-independent of the Library Item ID; the provider does not compare them. Dictionary
-order and container formatting may differ; nested payload identifiers, scalar
-values, array order, explicit scope, and other policy fields must still match.
-Unsupported or ambiguous plist structures never suppress a difference.
-Read/import requires complete target metadata for all five managed platforms;
-missing/null flags produce a diagnostic rather than an inferred false value.
+Provide an unsigned XML `.mobileconfig` and enable at least one `runs_on_*` platform. All platform flags and `active` default to false.
 
-Create/content changes send a multipart mobileconfig file. Metadata-only updates
-omit the file. Profile contents remain in Terraform state despite sensitive
-display flags; protect state and avoid embedded credentials. Destroy permanently
-deletes the Library Item and can affect assignments managed elsewhere.
-
-Writes are never replayed automatically. A valid returned UUID is retained after
-a malformed create response. Terraform can mark failed creation tainted; verify
-the actual item and configuration before deliberately recovering state.
+- Iru rewrites the top-level `PayloadUUID`, `PayloadIdentifier` and `PayloadDisplayName`, and may add `PayloadScope`. Those differences are ignored; any other change to the profile is shown as drift.
+- Profile content is sensitive: redacted in output but stored in state.
+- Writes are not retried. If a create fails partway, check Iru and import the item before applying again.
 
 ## Example Usage
 
@@ -44,7 +23,6 @@ the actual item and configuration before deliberately recovering state.
 ```terraform
 # SPDX-License-Identifier: MPL-2.0
 
-# Synthetic XML only; replace with a validated profile before real use.
 resource "iru_custom_profile" "example" {
   name        = "Synthetic profile example"
   profile     = "<plist version=\"1.0\"><dict><key>PayloadDisplayName</key><string>Synthetic example</string></dict></plist>"
@@ -78,15 +56,12 @@ resource "iru_custom_profile" "example" {
 
 ## Import
 
-Import by Library Item UUID. Use the returned XML content and explicitly match
-all active/platform settings for a no-op plan. Omitted defaults can deactivate
-or retarget an imported profile. Inspect the plan before applying.
+Import by Library Item UUID and match the returned profile and platform flags so the first plan shows no changes.
 
 
 ```shell
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 
-# Synthetic UUID: replace with the existing Library Item ID.
 terraform import iru_custom_profile.example 11111111-2222-4333-8444-555555555555
 ```
