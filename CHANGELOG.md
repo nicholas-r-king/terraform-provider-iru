@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Add `iru_blueprint_library_items`, a read-only lookup of one Blueprint's complete flattened Library Item membership for classic Blueprints and Assignment Maps. It does not report Map node placement.
+
 ## 0.2.0-alpha.1
 
 - Add exact-UUID Script/Profile/App/In-house/ADE configuration lookups and Library Item status snapshots.

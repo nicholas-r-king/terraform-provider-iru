@@ -32,6 +32,8 @@ Identity/metadata lookups: `iru_blueprint`, `iru_library_item`, `iru_device`,
 `iru_blueprint_templates` and `iru_ade_public_key` support enrollment setup.
 `iru_blueprint_routing` reads enrollment settings. `iru_library_item_statuses`
 returns a paginated sensitive status snapshot, not placement or installation proof.
+`iru_blueprint_library_items` lists one Blueprint's complete flattened membership,
+classic or Map, for drift `check` blocks; it does not report Map node placement.
 
 ## Unresolved contracts
 
