@@ -34,8 +34,6 @@ func TestADEManagedContactsSensitiveSchema(t *testing.T) {
 	}
 }
 
-// Uses only synthetic local state and GET fixtures. Marking existing attributes
-// sensitive must not mutate the API, lose values, renew tokens or need replacement.
 func TestTerraformCLIADEContactRedactionAndLegacyState(t *testing.T) {
 	const email = "synthetic-private-ade@example.invalid"
 	const phone = "+1 555 0199 synthetic-private-ade"
@@ -78,8 +76,6 @@ func TestTerraformCLIADEContactRedactionAndLegacyState(t *testing.T) {
 	redacted(run(0, "import", "-no-color", "iru_ade_integration.example", syntheticID))
 	original := decodeState(run(0, "state", "pull"))
 	originalAttributes := instance(original)["attributes"]
-	// Simulate a prior version's state with identical values/schema, but no
-	// contact sensitivity paths. This file never leaves the synthetic workspace.
 	legacy := decodeState(run(0, "state", "pull"))
 	paths := instance(legacy)["sensitive_attributes"].([]any)
 	filtered := []any{}
@@ -137,8 +133,6 @@ func TestTerraformCLIADEContactRedactionAndLegacyState(t *testing.T) {
 	if !marked["email"] || !marked["phone"] {
 		t.Fatal("refresh did not persist contact sensitivity paths")
 	}
-	// A changed contact must stay hidden in human diff while machine-readable
-	// plan JSON intentionally retains the actual value and sensitivity markers.
 	config(changedEmail, changedPhone, "")
 	redacted(run(2, "plan", "-no-color", "-detailed-exitcode"))
 	config(email, phone, "output \"contact\" { value=iru_ade_integration.example.email }\n")

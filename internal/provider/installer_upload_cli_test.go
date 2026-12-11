@@ -252,8 +252,6 @@ func TestTerraformCLIInstallerUploads(t *testing.T) {
 				}
 				mu.Unlock()
 			}
-			// Moving identical bytes is a local source-path transition, not an
-			// installer replacement. Still exercise Update through Terraform.
 			copyName := filepath.Join(t.TempDir(), "same-bytes-copy"+extension)
 			originalBytes, err := os.ReadFile(filename)
 			if err != nil || os.WriteFile(copyName, originalBytes, 0600) != nil {

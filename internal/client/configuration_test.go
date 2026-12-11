@@ -101,8 +101,6 @@ func TestBlueprintClassicCreationRefusedBeforeTransport(t *testing.T) {
 	if len(methods) != 0 {
 		t.Fatal("classic creation reached transport")
 	}
-	// Retain a legacy read/update path for existing state; this synthetic test
-	// does not assert that the current service still exposes classic objects.
 	value, err := c.UpdateBlueprint(context.Background(), testID, BlueprintInput{Name: "Synthetic legacy", Type: "classic"})
 	if err != nil || value.Type != "classic" || strings.Join(methods, ",") != "PATCH,GET" {
 		t.Fatal("legacy metadata compatibility was lost", err)

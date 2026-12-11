@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-// Release preparation has no signing, network-publishing, or live-tenant code.
 package main
 
 import (
@@ -150,9 +149,6 @@ type moduleInfo struct {
 	Replace            *moduleInfo
 }
 
-// Collect all named legal files, including nested notices, for the union of
-// packages actually linked on the four targets. No test/tool dependencies ship.
-// This collection is a review aid, not a license-compliance certification.
 func materials(commit, version string) error {
 	if err := createLegalDirectory("release-legal"); err != nil {
 		return fmt.Errorf("use a fresh checkout without release-legal: %w", err)
@@ -207,8 +203,6 @@ func createLegalDirectory(dir string) error {
 	if err := os.Mkdir(dir, 0755); err != nil {
 		return err
 	}
-	// Git ignores do not affect `go ./...`. A nested module also protects
-	// developer checks if future reviewed material needs to retain Go source.
 	return os.WriteFile(filepath.Join(dir, "go.mod"), []byte(legalModuleBoundary), 0644)
 }
 
@@ -260,8 +254,6 @@ func collectLegal(root, output string) error {
 
 func isLegalMaterial(name string) bool {
 	base := strings.ToUpper(name)
-	// A legal-looking prefix on source code is not a standalone notice; in
-	// particular Go's copyright_test.go must not enter the generated tree.
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".go", ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".s", ".asm",
 		".py", ".pyi", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".rs", ".java", ".kt", ".kts",
@@ -375,9 +367,7 @@ func verifyZIP(name, version, commit, target string) error {
 			for _, setting := range info.Settings {
 				settings[setting.Key] = setting.Value
 			}
-			// Go omits linker flags from build metadata with -trimpath. Check
-			// the version marker as well as the settings it does preserve; the
-			// reviewed GoReleaser config owns the main.version linker binding.
+			// -trimpath drops ldflags from build info, so also check the embedded version marker.
 			if settings["GOOS"]+"_"+settings["GOARCH"] != target || settings["CGO_ENABLED"] != "0" || settings["-trimpath"] != "true" || !bytes.Contains(content, []byte(version)) {
 				return errors.New("provider binary has incorrect target, build flags, or embedded release version")
 			}
@@ -390,8 +380,6 @@ func verifyZIP(name, version, commit, target string) error {
 			return errors.New("unexpected archive payload")
 		}
 	}
-	// release-legal/go.mod is a local Go traversal boundary, not a license or
-	// source-availability notice. Only distributable obligations belong here.
 	for _, required := range []string{project + "_v" + version, "LICENSE", "release-legal/SOURCE.txt", "release-legal/go/LICENSE", "release-legal/modules/github.com/hashicorp/terraform-plugin-framework@v1.19.0/LICENSE"} {
 		if !regular[required] {
 			return fmt.Errorf("archive is missing %s", required)

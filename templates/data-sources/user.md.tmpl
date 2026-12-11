@@ -10,8 +10,6 @@ description: |-
 
 {{ .Description | trimspace }}
 
-Only the documented exact-UUID GET is used. A missing object reports an error; the lookup does not create a replacement or modify assignments. Omitted API status fields remain null rather than becoming invented defaults.
-
 ## Example Usage
 
 {{ range .ExampleFiles }}

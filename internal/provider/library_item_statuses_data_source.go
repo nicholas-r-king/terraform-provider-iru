@@ -41,16 +41,16 @@ func (*LibraryItemStatusesDataSource) Metadata(_ context.Context, req datasource
 	resp.TypeName = req.ProviderTypeName + "_library_item_statuses"
 }
 func (*LibraryItemStatusesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads a bounded, complete Library Item status snapshot for one exact UUID through GET only. Reports numeric status-record IDs, device/Blueprint UUIDs, opaque reported status and nullable reported timestamp; rows are sorted by status-record ID. Names, user identity, logs, EDR payloads and installer URLs are excluded. An empty list or status string is not proof of assignment placement, successful installation/execution, convergence or item absence. No action or wait-until-success is performed. Every page must succeed; errors preserve cached state rather than return a partial snapshot. Sensitive rows remain plaintext in state/JSON, so protect those files.", Attributes: map[string]schema.Attribute{
-		"library_item_id": schema.StringAttribute{Required: true, MarkdownDescription: "Exact existing Library Item UUID; not a device UUID or display name."},
+	resp.Schema = schema.Schema{MarkdownDescription: "Reads every status record for one Library Item, sorted by record ID.", Attributes: map[string]schema.Attribute{
+		"library_item_id": schema.StringAttribute{Required: true, MarkdownDescription: "Library Item UUID."},
 		"id":              schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical selected Library Item UUID."},
 		"record_count":    schema.Int64Attribute{Computed: true, MarkdownDescription: "Number of status records in the validated complete snapshot, not necessarily unique devices."},
-		"statuses": schema.ListNestedAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Sensitive status-record projection, sorted by numeric ID. Multiple records for one device are retained. Empty means no records were returned; it is not a readiness assertion.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
+		"statuses": schema.ListNestedAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Status records, one or more per device. Sensitive.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
 			"id":           schema.Int64Attribute{Computed: true, MarkdownDescription: "Positive numeric status-record ID; not a Library Item or device ID."},
 			"device_id":    schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical UUID from the reported computer record."},
 			"blueprint_id": schema.StringAttribute{Computed: true, MarkdownDescription: "Reported canonical Blueprint UUID, or null when absent/null. Not node placement or a managed assignment."},
-			"status":       schema.StringAttribute{Computed: true, MarkdownDescription: "Exact nonblank reported status string. Unknown status values are observations, not interpreted success states."},
-			"reported_at":  schema.StringAttribute{Computed: true, MarkdownDescription: "Exact reported timestamp string, or null when absent/null. No freshness guarantee; an explicit empty string stays empty."},
+			"status":       schema.StringAttribute{Computed: true, MarkdownDescription: "Status as reported by Iru."},
+			"reported_at":  schema.StringAttribute{Computed: true, MarkdownDescription: "Time Iru last reported the status, if any."},
 		}}},
 	}}
 }

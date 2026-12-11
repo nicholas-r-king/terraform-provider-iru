@@ -19,7 +19,6 @@ const appsPath = "/api/v1/library/custom-apps"
 
 var sha256Pattern = regexp.MustCompile(`^[0-9a-fA-F]{64}$`)
 
-// AppInput references an already uploaded installer; it does not own S3 files.
 type AppInput struct {
 	Name                   string  `json:"name"`
 	FileKey                string  `json:"file_key"`
@@ -36,7 +35,6 @@ type AppInput struct {
 	SelfServiceRecommended *bool   `json:"self_service_recommended,omitempty"`
 }
 
-// Deliberately exclude signed file_url and upload credentials from this model.
 type App struct {
 	ID string `json:"id"`
 	AppInput
@@ -147,8 +145,6 @@ func (c *Client) CreateApp(ctx context.Context, input AppInput) (App, error) {
 		return App{}, err
 	}
 	form := input.form()
-	// Optional empty script/location fields are omitted at create. PATCH can
-	// still send changed empty values to request their removal explicitly.
 	for _, key := range []string{"audit_script", "preinstall_script", "postinstall_script", "unzip_location"} {
 		if form.Get(key) == "" {
 			form.Del(key)

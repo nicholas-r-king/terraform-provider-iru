@@ -32,8 +32,8 @@ func (*BlueprintRoutingResource) Metadata(_ context.Context, req resource.Metada
 	resp.TypeName = req.ProviderTypeName + "_blueprint_routing"
 }
 func (*BlueprintRoutingResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Manages the existing tenant-wide Blueprint routing enrollment settings. Apply uses PATCH; destroy releases Terraform management without changing Iru because no DELETE is documented. Does not manage routing rules or Assignment Map conditions. Import using tenant.", Attributes: map[string]schema.Attribute{
-		"id":                schema.StringAttribute{Computed: true, MarkdownDescription: "Logical singleton identifier: tenant. Iru supplies no remote UUID for these settings.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
+	resp.Schema = schema.Schema{MarkdownDescription: "Manages the tenant-wide Blueprint Routing enrollment settings. Destroy only removes the resource from state.", Attributes: map[string]schema.Attribute{
+		"id":                schema.StringAttribute{Computed: true, MarkdownDescription: "Always `tenant`.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 		"enrollment_code":   schema.StringAttribute{Required: true, Sensitive: true, MarkdownDescription: "Manual enrollment code. Stored in Terraform state despite display redaction."},
 		"enrollment_active": schema.BoolAttribute{Required: true, MarkdownDescription: "Explicit manual enrollment activation setting. Match the existing setting when importing."},
 	}}
@@ -77,8 +77,6 @@ func (r *BlueprintRoutingResource) Create(ctx context.Context, req resource.Crea
 	}
 	value, err := r.client.GetBlueprintRouting(ctx)
 	if err == nil && (*value.EnrollmentCode.Code != data.EnrollmentCode.ValueString() || *value.EnrollmentCode.Active != data.EnrollmentActive.ValueBool()) {
-		// This creates Terraform management of existing singleton settings. Retain
-		// the observed baseline and logical locator before an ambiguous PATCH.
 		resp.Diagnostics.Append(resp.State.Set(ctx, blueprintRoutingState(value))...)
 		if resp.Diagnostics.HasError() {
 			return

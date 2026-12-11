@@ -33,7 +33,7 @@ func (*DeviceNoteResource) Metadata(_ context.Context, req resource.MetadataRequ
 	resp.TypeName = req.ProviderTypeName + "_device_note"
 }
 func (*DeviceNoteResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Manages a Note on an existing enrolled device. This resource never enrolls, deletes, erases or reconfigures the device. Import using device_uuid/note_uuid.", Attributes: map[string]schema.Attribute{
+	resp.Schema = schema.Schema{MarkdownDescription: "Manages a note on an enrolled device.", Attributes: map[string]schema.Attribute{
 		"id":        schema.StringAttribute{Computed: true, MarkdownDescription: "Note UUID.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 		"device_id": schema.StringAttribute{Required: true, MarkdownDescription: "Existing device UUID. Moving the Note to a different UUID requires replacement; casing alone does not move or replace the Note.", PlanModifiers: []planmodifier.String{uuidReplacementModifier()}},
 		"content":   schema.StringAttribute{Required: true, Sensitive: true, MarkdownDescription: "Note content as returned by Iru, including HTML when present. Stored in Terraform state; avoid embedding credentials."},
@@ -123,8 +123,6 @@ func (r *DeviceNoteResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 	if data.Content.Equal(prior.Content) {
-		// Persist only the configured spelling of the same selector. The normal
-		// refresh already observed content; no content update was requested.
 		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		return
 	}

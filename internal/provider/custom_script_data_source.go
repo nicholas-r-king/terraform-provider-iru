@@ -41,16 +41,16 @@ func (*CustomScriptDataSource) Metadata(_ context.Context, req datasource.Metada
 }
 
 func (*CustomScriptDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads one exact Custom Script Library Item through GET only. Reports current script/remediation bytes, execution settings and optional Self Service metadata without defaults or normalization. Missing/null documented core fields are errors; optional missing/null metadata remains null. Does not upload, assign, activate or execute scripts. The single-object endpoint is not paginated.", Attributes: map[string]schema.Attribute{
-		"library_item_id":          schema.StringAttribute{Required: true, MarkdownDescription: "Exact existing Custom Script Library Item UUID. Names and partial IDs are not accepted."},
+	resp.Schema = schema.Schema{MarkdownDescription: "Reads a Custom Script Library Item by UUID.", Attributes: map[string]schema.Attribute{
+		"library_item_id":          schema.StringAttribute{Required: true, MarkdownDescription: "Library Item UUID."},
 		"id":                       schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical Custom Script UUID."},
 		"name":                     schema.StringAttribute{Computed: true, MarkdownDescription: "Current Library Item display name."},
-		"script":                   schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Exact script bytes reported by Iru, including meaningful whitespace. Sensitive in displays but stored in Terraform state."},
-		"remediation_script":       schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Exact remediation script bytes reported by Iru. A returned empty string remains empty. Sensitive in displays but stored in Terraform state."},
-		"execution_frequency":      schema.StringAttribute{Computed: true, MarkdownDescription: "Observed once, every_15_min, every_day or no_enforcement setting; reading never schedules execution."},
+		"script":                   schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Script. Sensitive."},
+		"remediation_script":       schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Remediation script. Sensitive."},
+		"execution_frequency":      schema.StringAttribute{Computed: true, MarkdownDescription: "`once`, `every_15_min`, `every_day` or `no_enforcement`."},
 		"active":                   schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether Iru reports the Library Item as active. Reading never activates it."},
 		"restart":                  schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether Iru reports restart enabled. Reading never restarts a device."},
-		"show_in_self_service":     schema.BoolAttribute{Computed: true, MarkdownDescription: "Observed Self Service visibility; null when omitted/null in the response, distinct from false."},
+		"show_in_self_service":     schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the item appears in Self Service; null when not reported."},
 		"self_service_category_id": schema.StringAttribute{Computed: true, MarkdownDescription: "Reported Self Service category UUID, or null when omitted/null. Preserved even when visibility is false."},
 		"self_service_recommended": schema.BoolAttribute{Computed: true, MarkdownDescription: "Reported recommendation flag, or null when omitted/null, distinct from false. Preserved even when visibility is false."},
 	}}
@@ -94,7 +94,6 @@ func (d *CustomScriptDataSource) Read(ctx context.Context, req datasource.ReadRe
 		resp.Diagnostics.AddError("Unable to read Iru Custom Script configuration", err.Error())
 		return
 	}
-	// Observe returned bytes and optional metadata, not resource source-equivalence rules.
 	data := scriptLookupModel{
 		LibraryItemID: id, ID: types.StringValue(current.ID), Name: types.StringValue(current.Name),
 		Script: types.StringValue(current.Script), RemediationScript: types.StringValue(current.RemediationScript),

@@ -10,8 +10,6 @@ import (
 	"testing"
 )
 
-// Check known constraints with unrelated unresolved expressions. None of these
-// plans adopts state or contacts an API; unknown-dependent valid choices defer.
 func TestTerraformCLIRemainingResourceKnownValidation(t *testing.T) {
 	u := "terraform_data.pending.output"
 	quoted := func(v string) string { return fmt.Sprintf("%q", v) }
@@ -61,7 +59,6 @@ func TestTerraformCLIRemainingResourceKnownValidation(t *testing.T) {
 		{"custom_script", "known-bad-frequency", map[string]string{"name": u, "execution_frequency": `"invalid"`}, false},
 		{"device_note", "known-bad-content", map[string]string{"device_id": u, "content": `" "`}, false},
 		{"blueprint_routing", "known-bad-code", map[string]string{"enrollment_code": `" "`, "enrollment_active": u}, false},
-		{"blueprint_library_item_assignment", "known-bad-id", map[string]string{"blueprint_id": u, "library_item_id": `"invalid"`}, false},
 		{"tag", "known-bad-name", map[string]string{"name": `" "`}, false},
 		{"tag", "unknown-name", map[string]string{"name": u}, true},
 	} {

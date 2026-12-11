@@ -50,8 +50,6 @@ func TestADETagsMissingNullInvalidAndMetadataProjection(t *testing.T) {
 		if _, err := decodeDeviceSettings([]byte(body), testID, true); err == nil {
 			t.Fatal("invalid managed ADE tags accepted")
 		}
-		// The paired metadata lookup now models tags too; invalid observed
-		// data is not silently presented as a known empty set.
 		if _, err := decodeDeviceRecord([]byte(body), testID, true); err == nil {
 			t.Fatal("metadata lookup accepted invalid observed tags")
 		}

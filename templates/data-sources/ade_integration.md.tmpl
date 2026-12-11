@@ -10,14 +10,7 @@ description: |-
 
 {{ .Description | trimspace }}
 
-Reads default Blueprint/routing selection, sensitive enrollment contacts, server
-name and reported expiry for one integration UUID. Apple token bytes, consumer
-secrets and local renewal versions are excluded. Expiry metadata does not prove
-token validity or enrollment success. Legacy fixed-Blueprint and explicit routing
-response forms are described in the [ADE guide](../guides/ade-routing-contract.md).
-
-See [configuration lookup behavior](../guides/configuration-lookups.md) for
-selection, errors, nulls and sensitive state handling.
+Returns the integration's Blueprint or routing choice, contacts, server name and token expiry. `email` and `phone` are sensitive. The Apple server token is never returned.
 
 ## Example Usage
 

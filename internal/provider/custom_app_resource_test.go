@@ -127,7 +127,6 @@ func TestAppErrorsPreserveStateAndPartialCreateID(t *testing.T) {
 		} else if !read.Diagnostics.HasError() || !read.State.Raw.Equal(state.Raw) {
 			t.Fatal("read error must preserve app state")
 		}
-		// Use a nonretryable status here; read retry behavior is tested centrally.
 		if status == 503 {
 			continue
 		}

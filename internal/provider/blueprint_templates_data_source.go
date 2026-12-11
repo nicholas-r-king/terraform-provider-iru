@@ -28,9 +28,9 @@ func (*BlueprintTemplatesDataSource) Metadata(_ context.Context, req datasource.
 	resp.TypeName = req.ProviderTypeName + "_blueprint_templates"
 }
 func (*BlueprintTemplatesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Lists built-in Blueprint template identities and category names for selecting a create/clone source. Template IDs are positive integers represented as strings, suitable for iru_blueprint.source_id with source_type=template. Excludes parameter definitions and descriptions. Results are complete, bounded and sorted by numeric template ID.", Attributes: map[string]schema.Attribute{
-		"id": schema.StringAttribute{Computed: true, MarkdownDescription: "Logical catalog identifier: blueprint_templates."},
-		"templates": schema.ListNestedAttribute{Computed: true, MarkdownDescription: "Template/catalog identity projection.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
+	resp.Schema = schema.Schema{MarkdownDescription: "Lists Iru's built-in Blueprint templates, sorted by ID.", Attributes: map[string]schema.Attribute{
+		"id": schema.StringAttribute{Computed: true, MarkdownDescription: "Always `blueprint_templates`."},
+		"templates": schema.ListNestedAttribute{Computed: true, MarkdownDescription: "Available templates.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
 			"id":            schema.StringAttribute{Computed: true, MarkdownDescription: "Positive integer template ID represented as a string."},
 			"name":          schema.StringAttribute{Computed: true, MarkdownDescription: "Template name."},
 			"category_id":   schema.StringAttribute{Computed: true, MarkdownDescription: "Positive integer category ID represented as a string."},

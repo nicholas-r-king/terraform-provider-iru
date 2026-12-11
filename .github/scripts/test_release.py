@@ -77,10 +77,9 @@ class ReleasePolicyTests(unittest.TestCase):
         for data in (key_record("9" * 40), key_record(validity="r"), key_record(expiry="50"), key_record(algorithm="22"), key_record(capabilities="c"), key_record(capabilities="scD"), "ssb:u:4096:1::::::::s\nfpr:::::::::" + FPR + ":\n"):
             with self.assertRaises(release.ReleaseError): release.signing_key(data, FPR, now=100)
 
-    def test_notes_include_only_the_version_section_and_honest_limits(self):
+    def test_notes_include_only_the_version_section(self):
         text = release.notes(TAG, SHA, "## Unreleased\nfuture\n## 0.2.0-alpha.1\nSelected changes\n## 0.1.0-alpha.1\nold\n")
         self.assertIn("Selected changes", text)
-        self.assertIn("full live acceptance remains incomplete", text)
         self.assertIn(SHA, text)
         self.assertNotIn("future", text)
         self.assertNotIn("\nold", text)

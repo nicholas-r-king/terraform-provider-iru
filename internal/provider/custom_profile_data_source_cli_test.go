@@ -41,7 +41,6 @@ func TestTerraformCLICustomProfileConfiguration(t *testing.T) {
 			return
 		}
 		if malformed {
-			// Missing/null flags must not refresh existing values to false.
 			_ = json.NewEncoder(w).Encode(map[string]any{"id": profileLookupID, "name": "Synthetic", "profile": lookupProfileXML, "runs_on_mac": nil})
 			return
 		}

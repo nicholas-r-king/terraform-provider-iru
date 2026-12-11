@@ -56,8 +56,6 @@ func TestCustomAppLookupSchemaAndObservedValues(t *testing.T) {
 	state := appLookupConfig(t, types.StringValue(strings.ToUpper(appLookupID)))
 	model := lookupAppFixture()
 	body, _ := json.Marshal(model)
-	// A single-object read must not follow an unrelated pagination hint or expose
-	// fields outside its documented configuration projection.
 	var fields map[string]any
 	_ = json.Unmarshal(body, &fields)
 	fields["next"], fields["file_url"], fields["upload_credentials"] = "https://other.invalid/collect", "https://other.invalid/installer?token=synthetic-private-url", map[string]any{"secret": "synthetic-private-upload"}
@@ -191,8 +189,6 @@ func TestCustomAppLookupRejectsMissingNullAndFailureWithoutInventedState(t *test
 				}
 				return &http.Response{StatusCode: tc.status, Header: http.Header{"Retry-After": []string{"0"}}, Body: io.NopCloser(strings.NewReader(tc.body))}, nil
 			})}
-			// Preserve the supplied cached state on failure; an error does not
-			// certify that cached configuration is still current.
 			resp := datasource.ReadResponse{State: base}
 			d.Read(ctx, datasource.ReadRequest{Config: config}, &resp)
 			if !resp.Diagnostics.HasError() || !resp.State.Raw.Equal(base.Raw) || reads < 1 || reads > 3 {
@@ -310,7 +306,7 @@ func TestCustomAppLookupOptionalMetadataProjection(t *testing.T) {
 			case "no-enforcement":
 				fields["install_enforcement"] = "no_enforcement"
 			case "zip":
-				fields["install_type"] = "zip" // observe missing extraction metadata without write constraints
+				fields["install_type"] = "zip"
 			case "image":
 				fields["install_type"] = "image"
 			}

@@ -37,12 +37,12 @@ func (*BlueprintLibraryItemsDataSource) Metadata(_ context.Context, req datasour
 	resp.TypeName = req.ProviderTypeName + "_blueprint_library_items"
 }
 func (*BlueprintLibraryItemsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Lists the complete flattened Library Item membership of one Blueprint, classic or Assignment Map, by exact UUID. Read-only: it reports which Library Items the Blueprint contains, not where they sit in an Assignment Map or under which conditions. Results are complete, bounded and sorted by Library Item UUID.", Attributes: map[string]schema.Attribute{
+	resp.Schema = schema.Schema{MarkdownDescription: "Lists the Library Items a Blueprint contains, sorted by UUID. Works for classic Blueprints and Assignment Maps; placement within a map is not reported.", Attributes: map[string]schema.Attribute{
 		"id":             schema.StringAttribute{Computed: true, MarkdownDescription: "Blueprint UUID, lowercase."},
-		"blueprint_id":   schema.StringAttribute{Required: true, MarkdownDescription: "Exact Blueprint UUID. Names are not accepted."},
+		"blueprint_id":   schema.StringAttribute{Required: true, MarkdownDescription: "Blueprint UUID."},
 		"blueprint_name": schema.StringAttribute{Computed: true, MarkdownDescription: "Blueprint name."},
 		"blueprint_type": schema.StringAttribute{Computed: true, MarkdownDescription: "Blueprint type as Iru reports it, such as map or classic."},
-		"library_items": schema.ListNestedAttribute{Computed: true, MarkdownDescription: "Library Item identity projection, sorted by UUID. Excludes content, status and Assignment Map node placement.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
+		"library_items": schema.ListNestedAttribute{Computed: true, MarkdownDescription: "Library Items in the Blueprint, sorted by UUID.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
 			"id":   schema.StringAttribute{Computed: true, MarkdownDescription: "Library Item UUID, lowercase."},
 			"name": schema.StringAttribute{Computed: true, MarkdownDescription: "Library Item name."},
 		}}},

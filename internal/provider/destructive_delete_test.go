@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// Delete must refuse independently of ModifyPlan: Terraform can load a saved
-// plan produced by the earlier release, and a caller can bypass planning.
 func TestDestructiveDeleteRefusesWithoutReadingStateOrCallingClient(t *testing.T) {
 	for _, r := range []resource.Resource{NewBlueprintResource(), NewADEIntegrationResource()} {
 		var response resource.DeleteResponse
