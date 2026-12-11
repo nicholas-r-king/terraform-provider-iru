@@ -13,8 +13,6 @@ import (
 
 const tagsPath = "/api/v1/tags"
 
-// A missing Tag is proven only by a complete listing. An HTTP404 for the
-// collection (or a later page) is a read failure, not evidence of object absence.
 type tagAbsentError struct{}
 
 func (*tagAbsentError) Error() string { return "Iru Tag was absent from a complete listing" }
@@ -62,8 +60,6 @@ func (c *Client) UpdateTag(ctx context.Context, id, name string) (Tag, error) {
 	return decodeTag(data, id)
 }
 
-// There is no documented GET /tags/{id}. Refresh/import use the complete,
-// bounded listing and exact UUID selection, never a name-based shortcut.
 func (c *Client) GetTag(ctx context.Context, id string) (Tag, error) {
 	if !ValidID(id) {
 		return Tag{}, errors.New("Tag ID must be a UUID")

@@ -10,8 +10,6 @@ import (
 	"testing"
 )
 
-// Exercise Terraform's persisted state, not just client error classification.
-// Every request is GET-only against a loopback fixture; no live API is used.
 func TestTerraformCLIRefreshFailuresPreserveImportedState(t *testing.T) {
 	id, bp := syntheticID, syntheticCategory
 	cases := []struct{ kind, config, endpoint, body, importID string }{

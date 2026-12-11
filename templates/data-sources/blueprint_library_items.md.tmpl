@@ -9,7 +9,7 @@ description: |-
 
 {{ .Description | trimspace }}
 
-Works for classic Blueprints and Assignment Maps. The Iru listing is flat: it shows that a Library Item is in the Blueprint, not which Assignment Map node holds it or which conditions apply, so this lookup cannot detect an item moved between nodes. Pair it with a `check` block to warn on plan when membership changes outside Terraform. Every page is validated; a missing Blueprint or a failed page is an error, never an empty membership. Built-in Library Items appear by UUID and name even though their content is not otherwise readable.
+Lists which Library Items a Blueprint contains, including built-in items, for classic Blueprints and Assignment Maps. Iru's API doesn't expose where an item sits in a map, so moving an item between nodes isn't detected. Pair it with a `check` block to flag changes made outside Terraform on every plan.
 
 ## Example Usage
 

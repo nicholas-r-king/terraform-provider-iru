@@ -11,8 +11,6 @@ import (
 	"strings"
 )
 
-// DeviceSettings deliberately projects assignment metadata only. It excludes
-// device names, serials, user email/name, inventory, secrets and command history.
 type DeviceSettings struct {
 	ID                   string
 	BlueprintID          *string
@@ -89,10 +87,6 @@ func decodeDeviceRecord(data []byte, id string, ade bool) (DeviceSettings, error
 		return result, err
 	}
 	if ade {
-		// Legacy positive numeric user IDs are observations, never writable UUIDs.
-		// Keeping their exact decimal value lets settings omit/preserve the user
-		// while managing other fields. Config/PATCH validation still requires a
-		// directory UUID; no mapping or write-back of this number is allowed.
 		if raw := fields["user_id"]; len(raw) > 0 && raw[0] >= '0' && raw[0] <= '9' {
 			legacy, parseErr := strconv.ParseUint(string(raw), 10, 64)
 			if parseErr != nil || legacy == 0 {
@@ -135,8 +129,6 @@ func decodeDeviceRecord(data []byte, id string, ade bool) (DeviceSettings, error
 			result.UserID = &value
 		}
 	}
-	// ADE tags are an optional observed field. Absence is unknown, distinct
-	// from an empty list; enrolled-device responses must always include it.
 	raw, exists := fields["tags"]
 	if ade && !exists {
 		return result, nil
@@ -238,8 +230,6 @@ func (c *Client) GetDeviceSettings(ctx context.Context, id string, ade bool) (De
 	return c.getDeviceRecord(ctx, id, ade)
 }
 
-// GetDeviceMetadata reads the assignment projection without authorizing settings
-// writes. ADE legacy numeric user identities remain distinct from directory UUIDs.
 func (c *Client) GetDeviceMetadata(ctx context.Context, id string, ade bool) (DeviceSettings, error) {
 	return c.getDeviceRecord(ctx, id, ade)
 }
@@ -266,7 +256,5 @@ func (c *Client) UpdateDeviceSettings(ctx context.Context, id string, ade bool, 
 	if _, err := c.request(ctx, http.MethodPatch, endpoint, fields, http.StatusOK); err != nil {
 		return DeviceSettings{}, err
 	}
-	// Confirm the complete managed projection after a partial update. Writes are
-	// never replayed if either the PATCH or its following read is interrupted.
 	return c.GetDeviceSettings(ctx, id, ade)
 }

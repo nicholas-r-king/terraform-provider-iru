@@ -145,7 +145,6 @@ func TestResourceCRUDAndRepeatedRead(t *testing.T) {
 	if deleted.Diagnostics.HasError() {
 		t.Fatal(deleted.Diagnostics)
 	}
-	// Framework automatically removes state after a successful Delete return.
 }
 
 func TestImportThenReadReconstructsAllFields(t *testing.T) {

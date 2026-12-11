@@ -40,8 +40,6 @@ runs_on_mac=terraform_data.later.output`, ""},
 			write(fmt.Sprintf("resource \"terraform_data\" \"later\" { input=false }\nresource \"iru_custom_profile\" \"example\" {\n%s\n}\n", tc.fields))
 			if tc.diagnostic == "" {
 				run(2, "plan", "-no-color", "-detailed-exitcode")
-				// These deferred expressions resolve to invalid inputs. The local
-				// dependency may be created, but apply must still stop before Iru.
 				run(1, "apply", "-auto-approve", "-no-color")
 				if strings.TrimSpace(run(0, "state", "list")) != "terraform_data.later" {
 					t.Fatal("invalid resolved profile acquired a resource mapping")

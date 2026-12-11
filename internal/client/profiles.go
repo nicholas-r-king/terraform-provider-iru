@@ -36,8 +36,6 @@ type Profile struct {
 	ProfileInput
 }
 
-// ValidateProfileXML checks syntax only. encoding/xml does not fetch external
-// DTDs/entities. Preserve all bytes; never normalize whitespace inside values.
 func ValidateProfileXML(content string) error {
 	if strings.TrimSpace(content) == "" || len(content) > responseLimit {
 		return errors.New("profile must contain XML within the 2 MiB safety limit")

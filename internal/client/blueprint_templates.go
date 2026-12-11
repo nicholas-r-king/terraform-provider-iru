@@ -22,8 +22,6 @@ type BlueprintTemplate struct {
 	CategoryName string
 }
 
-// Templates use positive integer IDs, unlike tenant Blueprint UUIDs. Flatten
-// documented category groups while excluding parameter/security definitions.
 func (c *Client) ListBlueprintTemplates(ctx context.Context) ([]BlueprintTemplate, error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()

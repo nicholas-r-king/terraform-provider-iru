@@ -22,7 +22,6 @@ import (
 
 func adePublicKeyFixtures(t *testing.T) map[string][]byte {
 	t.Helper()
-	// Deterministic synthetic material, unrelated to any real API/signing key.
 	private := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{42}, ed25519.SeedSize))
 	publicDER, err := x509.MarshalPKIXPublicKey(private.Public())
 	if err != nil {
@@ -33,7 +32,6 @@ func adePublicKeyFixtures(t *testing.T) map[string][]byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// PKCS#1 parsing does not require a corresponding private key.
 	rsaPublic := &rsa.PublicKey{N: new(big.Int).SetBytes(bytes.Repeat([]byte{0xa5}, 128)), E: 65537}
 	return map[string][]byte{
 		"certificate": pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: certificateDER}),

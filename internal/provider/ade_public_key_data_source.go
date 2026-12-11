@@ -31,10 +31,10 @@ func (*ADEPublicKeyDataSource) Metadata(_ context.Context, req datasource.Metada
 }
 
 func (*ADEPublicKeyDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads the tenant's public ADE bootstrap PEM for creating an MDM server connection in Apple Business Manager. Returns public material only and makes no mutations. Parsing checks public certificate/key syntax, not certificate trust, validity dates, or ABM account suitability.", Attributes: map[string]schema.Attribute{
-		"id":             schema.StringAttribute{Computed: true, MarkdownDescription: "Logical ID equal to sha256 of the exact API response bytes. Changes when the response changes."},
-		"public_key_pem": schema.StringAttribute{Computed: true, MarkdownDescription: "Exact public certificate/key PEM response, including whitespace. Stored in Terraform state. Private key blocks, malformed PEM/DER, multiple blocks, PEM headers, and other content are rejected."},
-		"sha256":         schema.StringAttribute{Computed: true, MarkdownDescription: "Lowercase SHA256 digest of the exact API response bytes, including formatting. This is not a normalized public-key fingerprint or a trust assertion."},
+	resp.Schema = schema.Schema{MarkdownDescription: "Reads the tenant's public key to upload to Apple Business Manager when creating an MDM server.", Attributes: map[string]schema.Attribute{
+		"id":             schema.StringAttribute{Computed: true, MarkdownDescription: "Same as `sha256`."},
+		"public_key_pem": schema.StringAttribute{Computed: true, MarkdownDescription: "PEM-encoded public certificate or key, exactly as returned."},
+		"sha256":         schema.StringAttribute{Computed: true, MarkdownDescription: "SHA-256 of the response, including formatting. Not a key fingerprint."},
 	}}
 }
 

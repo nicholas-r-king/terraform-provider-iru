@@ -80,7 +80,6 @@ func (c *Client) DeleteDeviceNote(ctx context.Context, deviceID, id string) erro
 	if !ValidID(id) {
 		return errors.New("Device Note ID must be a UUID")
 	}
-	// Unlike Library Item deletion, the documented Notes response is HTTP 200.
 	_, err = c.request(ctx, http.MethodDelete, endpoint+"/"+strings.ToLower(id), nil, http.StatusOK)
 	if IsNotFound(err) {
 		return nil

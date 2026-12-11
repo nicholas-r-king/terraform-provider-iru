@@ -11,9 +11,6 @@ import (
 	"strings"
 )
 
-// ScriptConfiguration observes response fields without the managed resource's
-// defaults or hidden Self Service cleanup. Missing/null optional metadata stays
-// nil; script bytes are never trimmed or normalized.
 type ScriptConfiguration struct {
 	ID                     string  `json:"id"`
 	Name                   string  `json:"name"`

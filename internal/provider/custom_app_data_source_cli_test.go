@@ -100,8 +100,6 @@ func TestTerraformCLICustomAppConfiguration(t *testing.T) {
 	if values["active"] != false || values["restart"] != false || values["file_key"] != lookupAppKey {
 		t.Fatal("core metadata changed")
 	}
-	// Exercise all supported install types/enforcement values and every exposed
-	// field transition without applying the resource's write-side combinations.
 	for _, mode := range []string{"true", "hidden-metadata", "false-zero-empty", "null", "missing", "zip", "image", "no-enforcement"} {
 		mu.Lock()
 		fields["name"] = "Synthetic " + mode

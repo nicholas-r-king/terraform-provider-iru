@@ -10,14 +10,7 @@ description: |-
 
 {{ .Description | trimspace }}
 
-Reads observed installer settings, exact scripts and optional Self Service and
-key/hash/size metadata for one Library Item UUID. Scripts and installer keys are
-sensitive and remain in state. Signed URLs, credentials and installer binaries
-are excluded. Reported hashes/keys do not prove availability or integrity, and
-the lookup does not expose Liftoff timing or every UI option.
-
-See [configuration lookup behavior](../guides/configuration-lookups.md) for
-selection, errors, nulls and sensitive state handling.
+Scripts and `file_key` are sensitive. Download URLs and installer files are not returned.
 
 ## Example Usage
 

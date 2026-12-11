@@ -10,13 +10,7 @@ description: |-
 
 {{ .Description | trimspace }}
 
-Reads exact script/remediation bytes, execution settings and reported Self Service
-metadata for one Library Item UUID. Script fields are sensitive and remain in
-state. Hidden category/recommendation observations are retained; they need not
-satisfy the managed resource's write-side Self Service constraints.
-
-See [configuration lookup behavior](../guides/configuration-lookups.md) for
-selection, errors, nulls and sensitive state handling.
+`script` and `remediation_script` are sensitive.
 
 ## Example Usage
 

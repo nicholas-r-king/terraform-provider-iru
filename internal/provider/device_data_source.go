@@ -27,19 +27,19 @@ func (r *DeviceDataSource) Metadata(_ context.Context, req datasource.MetadataRe
 }
 func (r *DeviceDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
-		"device_id":    schema.StringAttribute{Required: true, MarkdownDescription: "Exact device record UUID. For ADE this is the ADE-device UUID, not its enrolled MDM record."},
+		"device_id":    schema.StringAttribute{Required: true, MarkdownDescription: "Device UUID. For ADE devices, the ADE device UUID."},
 		"id":           schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical device UUID."},
 		"blueprint_id": schema.StringAttribute{Computed: true, MarkdownDescription: "Assigned Blueprint UUID. ADE routing is represented by an empty string."},
 		"user_id":      schema.StringAttribute{Computed: true, MarkdownDescription: "Assigned directory-user UUID, or null when unassigned."},
 		"asset_tag":    schema.StringAttribute{Computed: true, MarkdownDescription: "Assigned asset tag, or null when empty."},
-		"tags":         schema.SetAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "Observed assigned tag names. ADE returns null when the field is unreported; an empty set is an observed empty list. This lookup never assigns or clears tags."},
+		"tags":         schema.SetAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "Assigned tag names; null when Iru doesn't report them."},
 	}
 	if r.ade {
-		attrs["user_id"] = schema.StringAttribute{Computed: true, MarkdownDescription: "Assigned directory-user UUID, legacy ADE numeric user ID represented as a decimal string, or null when unassigned. A numeric ID is not a directory UUID and must not be substituted into user lookups or settings writes."}
+		attrs["user_id"] = schema.StringAttribute{Computed: true, MarkdownDescription: "Assigned user UUID, or null. Older ADE records may return a numeric ID instead, which can't be used to assign a user."}
 		attrs["use_blueprint_routing"] = schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the ADE record uses Blueprint routing."}
 		attrs["override_dep_profile_id"] = schema.StringAttribute{Computed: true, MarkdownDescription: "ADE Library Item override UUID, or null when cleared or not reported by the API. Management requires the API to report this property."}
 	}
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads only assignment metadata for one exact device UUID. It omits names, serial numbers, user email/name, inventory, secrets and operational history. Makes no mutations.", Attributes: attrs}
+	resp.Schema = schema.Schema{MarkdownDescription: "Reads a device's assignment metadata by UUID.", Attributes: attrs}
 }
 func (r *DeviceDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
 	if req.ProviderData == nil {

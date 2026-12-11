@@ -38,11 +38,11 @@ func (*ADEIntegrationDataSource) Metadata(_ context.Context, req datasource.Meta
 }
 
 func (*ADEIntegrationDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads supported ADE integration metadata for one exact UUID through GET only. Returns the observed default Blueprint/routing assignment, enrollment contact, server name and reported token expiry. Does not expose Apple server tokens, recover the resource's local renewal version, renew tokens, assign devices or create/update/delete integrations. Missing/null required fields and inconsistent assignment metadata fail instead of inventing defaults. This single-object endpoint is not paginated.", Attributes: map[string]schema.Attribute{
-		"integration_id":        schema.StringAttribute{Required: true, MarkdownDescription: "Exact existing ADE integration UUID, not an Apple token, server UUID, device UUID or display name."},
+	resp.Schema = schema.Schema{MarkdownDescription: "Reads an ADE integration by UUID. The Apple server token is never returned.", Attributes: map[string]schema.Attribute{
+		"integration_id":        schema.StringAttribute{Required: true, MarkdownDescription: "ADE integration UUID."},
 		"id":                    schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical ADE integration UUID."},
-		"blueprint_id":          schema.StringAttribute{Computed: true, MarkdownDescription: "Observed default Blueprint UUID, or null when the integration explicitly uses Blueprint routing. A missing assignment is an error, not an inferred routing choice."},
-		"use_blueprint_routing": schema.BoolAttribute{Computed: true, MarkdownDescription: "Observed routing choice. Legacy nested Blueprint responses imply false; current routing=true requires explicit blueprint_id=null. Reading never changes enrollment assignments."},
+		"blueprint_id":          schema.StringAttribute{Computed: true, MarkdownDescription: "Default Blueprint UUID, or null when the integration uses Blueprint Routing."},
+		"use_blueprint_routing": schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the integration uses Blueprint Routing."},
 		"email":                 schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Reported default enrollment contact email, sensitive in displays and stored in state. Preserves explicit empty strings; missing/null is an error."},
 		"phone":                 schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Reported default enrollment contact phone, sensitive in displays and stored in state. Preserves explicit empty strings; missing/null is an error."},
 		"server_name":           schema.StringAttribute{Computed: true, MarkdownDescription: "Apple server display name reported by Iru."},

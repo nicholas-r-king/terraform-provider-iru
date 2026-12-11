@@ -10,13 +10,7 @@ description: |-
 
 {{ .Description | trimspace }}
 
-Import requires both the device UUID and Note UUID. Note content can contain HTML; match the exact returned content. Content remains in state even though displays redact it. Destroy deletes only the Note, never the device.
-
-Changing only UUID casing updates the stored spelling without replacing or
-PATCHing the Note. Changing its content still updates the same Note. A genuinely
-different device UUID requires Note replacement and deletes the old Note as part
-of that replacement; inspect that plan before applying. Both replacement orders
-are covered locally. No real device move is implied by synthetic coverage.
+Note content may contain HTML and is stored in state. Changing `device_id` replaces the note. Destroy deletes only the note.
 
 ## Example Usage
 
@@ -28,8 +22,8 @@ are covered locally. No real device move is implied by synthetic coverage.
 
 ## Import
 
+Import with `<device UUID>/<note UUID>` and match the returned content exactly.
+
 {{ if .HasImport }}
 {{ codefile "shell" .ImportFile }}
-{{ end }}
-
-The implementation follows the [official Iru API](https://api-docs.iru.com/).
+{{- end }}

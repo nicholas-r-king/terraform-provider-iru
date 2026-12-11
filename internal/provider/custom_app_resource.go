@@ -57,15 +57,15 @@ func (*CustomAppResource) Metadata(_ context.Context, req resource.MetadataReque
 
 func (*CustomAppResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages one Custom App Library Item using an existing file_key or a local source_file/source_sha256 upload. Does not delete detached S3 artifacts, expose signed URLs, or manage assignments. Import by Library Item UUID.",
+		MarkdownDescription: "Manages a Custom App Library Item, uploading the installer from a local file or using one already in Iru.",
 		Attributes: map[string]schema.Attribute{
 			"id":                       schema.StringAttribute{Computed: true, MarkdownDescription: "Library Item UUID.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"name":                     schema.StringAttribute{Required: true, MarkdownDescription: "Display name."},
-			"file_key":                 schema.StringAttribute{Optional: true, Computed: true, Sensitive: true, MarkdownDescription: "Existing uploaded installer key, or the result of a source_file upload. Configure either this or source_file at creation. Omit both to adopt an imported item's key. Sensitive in displays because keys may reveal private paths/names; retained in state."},
-			"source_file":              schema.StringAttribute{Optional: true, MarkdownDescription: "Local installer path to stream through the documented Iru/S3 upload workflow. Requires source_sha256 and conflicts with a configured file_key. Changing only the path without changing bytes does not upload again."},
-			"source_sha256":            schema.StringAttribute{Optional: true, MarkdownDescription: "Planned SHA256 of source_file; use filesha256(). Verified before and during upload. Changed bytes upload a new installer in place; metadata updates retain the existing key."},
+			"file_key":                 schema.StringAttribute{Optional: true, Computed: true, Sensitive: true, MarkdownDescription: "Key of an installer already uploaded to Iru, or of the one uploaded from `source_file`. Set this or `source_file` at creation; leave both unset on import to keep the existing installer. Sensitive."},
+			"source_file":              schema.StringAttribute{Optional: true, MarkdownDescription: "Local installer to upload. Requires `source_sha256`; conflicts with `file_key`."},
+			"source_sha256":            schema.StringAttribute{Optional: true, MarkdownDescription: "SHA-256 of `source_file`, from `filesha256()`. Changing it uploads the new installer."},
 			"install_type":             schema.StringAttribute{Required: true, MarkdownDescription: "package, zip, or image. zip requires unzip_location."},
-			"install_enforcement":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("install_once"), MarkdownDescription: "install_once, continuously_enforce, or no_enforcement. Continuous enforcement requires audit_script; no enforcement requires Self Service and a category."},
+			"install_enforcement":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("install_once"), MarkdownDescription: "`install_once`, `continuously_enforce` or `no_enforcement`. `continuously_enforce` requires `audit_script`; `no_enforcement` requires Self Service and a category."},
 			"audit_script":             schema.StringAttribute{Optional: true, Computed: true, Sensitive: true, Default: stringdefault.StaticString(""), MarkdownDescription: "Audit script for continuously_enforce only. Content remains in state."},
 			"preinstall_script":        schema.StringAttribute{Optional: true, Computed: true, Sensitive: true, Default: stringdefault.StaticString(""), MarkdownDescription: "Preinstall script; empty string clears it. Content remains in state."},
 			"postinstall_script":       schema.StringAttribute{Optional: true, Computed: true, Sensitive: true, Default: stringdefault.StaticString(""), MarkdownDescription: "Postinstall script; empty string clears it. Content remains in state."},
@@ -144,7 +144,7 @@ func (*CustomAppResource) ValidateConfig(ctx context.Context, req resource.Valid
 		}
 	}
 	if !data.InstallEnforcement.IsUnknown() {
-		enforcement := data.input().InstallEnforcement // Includes the existing null/default choice.
+		enforcement := data.input().InstallEnforcement
 		if !client.ValidAppEnforcement(enforcement) {
 			resp.Diagnostics.AddAttributeError(path.Root("install_enforcement"), "Invalid enforcement", "Use install_once, continuously_enforce, or no_enforcement.")
 		}
@@ -237,8 +237,6 @@ func (r *CustomAppResource) Create(ctx context.Context, req resource.CreateReque
 	if err != nil {
 		if client.ValidID(created.ID) {
 			data.ID = types.StringValue(strings.ToLower(created.ID))
-			// Computed metadata is unknown in a real create plan. Partial state
-			// must contain concrete values so Terraform can retain the new ID.
 			data.SHA256, data.FileSize = types.StringNull(), types.Int64Null()
 			resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		}

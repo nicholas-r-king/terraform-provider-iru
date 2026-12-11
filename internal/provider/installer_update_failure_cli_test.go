@@ -18,9 +18,6 @@ import (
 	"time"
 )
 
-// Upload acceptance and Library Item replacement are separate writes. A failed
-// replacement must preserve recovery state without replaying either write;
-// independent reads, not an error response, establish the remote outcome.
 func TestTerraformCLIInstallerReplacementFailureReconciliation(t *testing.T) {
 	for _, kind := range []string{"custom-app", "in-house-app"} {
 		for _, failure := range []string{"rejected-503", "committed-503", "committed-disconnect", "committed-malformed"} {
@@ -249,7 +246,6 @@ func TestTerraformCLIInstallerReplacementFailureReconciliation(t *testing.T) {
 				}
 				replacementKey, replacementHash := pendingKey, pendingHash
 				mu.Unlock()
-				// Read-only reconciliation must neither re-upload nor replay the PATCH.
 				run(0, "apply", "-refresh-only", "-auto-approve", "-no-color")
 				observed := attributes(state())
 				expectedKey, expectedHash := oldKey, oldHash

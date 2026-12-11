@@ -114,9 +114,7 @@ def notes(tag, commit, changelog):
     version = identity(tag, commit)
     section = re.search(r"(?ms)^## " + re.escape(version) + r"\n(.*?)(?=^## |\Z)", changelog)
     require(section and section[1].strip(), "versioned changelog is missing")
-    return ("Experimental, unofficial Iru provider prerelease. Selected live tests and automated checks have passed; full live acceptance remains incomplete.\n\n"
-            + section[1].strip() + "\n\nValidation and limits: https://github.com/" + REPOSITORY + "/blob/" + commit + "/VALIDATION_STATUS.md\n"
-            + "\n<!-- iru-release-source=" + commit + " -->\n")
+    return section[1].strip() + "\n\n<!-- iru-release-source=" + commit + " -->\n"
 
 
 def file_sha256(path):

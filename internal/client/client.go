@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-// Package client implements selected documented Iru Library Item operations.
-// It deliberately does not log headers, URLs, request/response bodies, or tokens.
 package client
 
 import (
@@ -35,11 +33,9 @@ type Client struct {
 	userAgent string
 }
 
-// String and GoString prevent accidental formatting of the client's token.
 func (Client) String() string   { return "Iru client (credentials redacted)" }
 func (Client) GoString() string { return "Iru client (credentials redacted)" }
 
-// ValidateConfig never returns the supplied configuration in an error.
 func ValidateConfig(baseURL, token string) error {
 	u, err := url.Parse(baseURL)
 	if err != nil || u.Scheme != "https" || !tenantHost.MatchString(u.Host) || u.User != nil ||
@@ -52,15 +48,10 @@ func ValidateConfig(baseURL, token string) error {
 	return nil
 }
 
-// New accepts a custom HTTP transport for synthetic tests. The caller's client
-// is copied; redirects are always refused to prevent forwarding credentials.
 func New(baseURL, token string, httpClient *http.Client) (*Client, error) {
 	return NewWithVersion(baseURL, token, httpClient, "dev")
 }
 
-// NewWithVersion includes the build version in a nonsecret client identity.
-// An empty development version falls back to dev; header-unsafe values fail
-// before transport construction without echoing the supplied version.
 func NewWithVersion(baseURL, token string, httpClient *http.Client, version string) (*Client, error) {
 	if err := ValidateConfig(baseURL, token); err != nil {
 		return nil, err
@@ -79,7 +70,7 @@ func NewWithVersion(baseURL, token string, httpClient *http.Client, version stri
 		hc.Timeout = 30 * time.Second
 	}
 	hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	origin, _ := url.Parse(baseURL) // ValidateConfig already parsed and checked it.
+	origin, _ := url.Parse(baseURL)
 	canonical := (&url.URL{Scheme: origin.Scheme, Host: origin.Host}).String()
 	return &Client{baseURL: canonical, token: token, http: &hc, sleep: sleep, userAgent: "terraform-provider-iru/" + version}, nil
 }
@@ -95,8 +86,6 @@ func sleep(ctx context.Context, delay time.Duration) error {
 	}
 }
 
-// APIError retains only status and allowlisted validation metadata, never raw
-// response content, headers, request values or free-form server messages.
 type APIError struct {
 	Method     string
 	StatusCode int
@@ -154,8 +143,7 @@ func (c *Client) requestEncoded(ctx context.Context, method, path string, body [
 	if len(body) > responseLimit {
 		return nil, errors.New("Iru request exceeds the 2 MiB safety limit")
 	}
-	// Only reads are replayed. A failed write can have reached Iru; automatically
-	// replaying POST/PATCH/DELETE would risk duplicate or ambiguous mutations.
+	// Only reads are retried: a failed write may already have reached Iru.
 	attempts := 1
 	if method == http.MethodGet {
 		attempts = 3
@@ -179,8 +167,6 @@ func (c *Client) requestEncoded(ctx context.Context, method, path string, body [
 			return nil, errors.New("Iru transport failed or timed out (details withheld); a write may have succeeded; inspect/import the item before retrying creation")
 		}
 		if resp.StatusCode != success {
-			// Validation responses can identify rejected fields without exposing
-			// their values/messages. All other error bodies remain unread.
 			issues := readValidationIssues(resp.Body, method, path, resp.StatusCode)
 			resp.Body.Close()
 			retryable := resp.StatusCode == 429 || resp.StatusCode == 502 || resp.StatusCode == 503 || resp.StatusCode == 504
@@ -212,8 +198,6 @@ func (c *Client) requestEncoded(ctx context.Context, method, path string, body [
 	return nil, errors.New("Iru retry limit reached")
 }
 
-// Retry-After beyond five seconds is surfaced to the user, rather than ignored
-// or followed by an early retry. At most two waits are performed per GET.
 func retryDelay(header string, attempt int, now time.Time) (time.Duration, bool) {
 	if header == "" {
 		return time.Duration(1<<attempt) * 250 * time.Millisecond, true

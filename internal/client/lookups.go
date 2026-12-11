@@ -13,7 +13,6 @@ import (
 	"time"
 )
 
-// Allowlist metadata only. Never serialize enrollment codes, params or counts.
 type Blueprint struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -31,8 +30,6 @@ func (*libraryMembershipAbsentError) Error() string {
 	return "Library Item UUID was not found in the selected Blueprint"
 }
 
-// IsLibraryMembershipAbsent is true only after a complete validated listing.
-// A collection/page HTTP404, permission failure or malformed page is not absence.
 func IsLibraryMembershipAbsent(err error) bool {
 	var absent *libraryMembershipAbsentError
 	return errors.As(err, &absent)
@@ -79,7 +76,6 @@ func (c *Client) nextLibraryPage(raw, expectedPath string) (string, error) {
 	return expectedPath + "?" + u.RawQuery, nil
 }
 
-// FindLibraryItem looks up membership by exact UUID, never assignment placement.
 func (c *Client) FindLibraryItem(ctx context.Context, blueprintID, itemID string) (LibraryItem, error) {
 	if !ValidID(blueprintID) || !ValidID(itemID) {
 		return LibraryItem{}, errors.New("Blueprint and Library Item IDs must be UUIDs")
@@ -96,9 +92,6 @@ func (c *Client) FindLibraryItem(ctx context.Context, blueprintID, itemID string
 	return LibraryItem{}, &libraryMembershipAbsentError{}
 }
 
-// ListBlueprintLibraryItems returns a Blueprint's complete flattened Library
-// Item membership. It never reports Assignment Map node placement.
-// Follow every page and reject duplicate IDs, unsafe URLs, cycles and bounds.
 func (c *Client) ListBlueprintLibraryItems(ctx context.Context, blueprintID string) ([]LibraryItem, error) {
 	if !ValidID(blueprintID) {
 		return nil, errors.New("Blueprint ID must be a UUID")

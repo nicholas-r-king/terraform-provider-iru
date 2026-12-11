@@ -56,8 +56,6 @@ func TestCustomProfileLookupSchemaAndObservedValues(t *testing.T) {
 	state := profileLookupConfig(t, types.StringValue(strings.ToUpper(profileLookupID)))
 	model := lookupProfileFixture()
 	body, _ := json.Marshal(model)
-	// A single-object read must not follow an unrelated pagination hint or expose
-	// fields outside its documented configuration projection.
 	var fields map[string]any
 	_ = json.Unmarshal(body, &fields)
 	fields["next"], fields["private_extra"] = "https://other.invalid/collect", "synthetic-excluded-value"
@@ -146,8 +144,6 @@ func TestCustomProfileLookupRejectsMissingNullAndFailureWithoutInventedState(t *
 				}
 				return &http.Response{StatusCode: tc.status, Header: http.Header{"Retry-After": []string{"0"}}, Body: io.NopCloser(strings.NewReader(tc.body))}, nil
 			})}
-			// Preserve the supplied cached state on failure; an error does not
-			// certify that cached configuration is still current.
 			resp := datasource.ReadResponse{State: base}
 			d.Read(ctx, datasource.ReadRequest{Config: config}, &resp)
 			if !resp.Diagnostics.HasError() || !resp.State.Raw.Equal(base.Raw) || reads < 1 || reads > 3 {

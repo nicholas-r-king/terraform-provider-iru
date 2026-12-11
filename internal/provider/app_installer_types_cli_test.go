@@ -12,8 +12,6 @@ import (
 	"github.com/nicholas-r-king/terraform-provider-iru/internal/client"
 )
 
-// Extends package-only resource coverage. The keys below model pre-uploaded
-// fixtures; this test neither uploads nor claims ZIP/DMG contents are installable.
 func TestTerraformCLIAppZipAndImageReferenceLifecycle(t *testing.T) {
 	for _, kind := range []string{"zip", "image"} {
 		t.Run(kind, func(t *testing.T) {
@@ -64,8 +62,6 @@ func TestTerraformCLIAppZipAndImageReferenceLifecycle(t *testing.T) {
 							w.WriteHeader(404)
 							return
 						}
-						// Metadata edits must not resend an adopted key, upload data,
-						// alter type/enforcement or accidentally enable delivery.
 						for field := range r.Form {
 							if field != "name" && !(kind == "zip" && field == "unzip_location") {
 								t.Error("metadata PATCH resent unrelated installer fields")
@@ -147,8 +143,6 @@ func TestTerraformCLIAppZipAndImageReferenceLifecycle(t *testing.T) {
 				}
 				mu.Unlock()
 			}
-			// Fresh import may adopt the uploaded key rather than require the user
-			// to reconstruct it in configuration. Import must not create/upload.
 			run(0, "state", "rm", "iru_custom_app.example")
 			configuredKey = false
 			config()
@@ -199,8 +193,6 @@ func TestTerraformCLIAppZipAndImageReferenceLifecycle(t *testing.T) {
 				mu.Unlock()
 				if failure == "rejected" {
 					run(2, "plan", "-no-color", "-detailed-exitcode")
-					// Explicit apply only after GET/plan showed unchanged remote
-					// state. The client did not replay the failed request itself.
 					run(0, "apply", "-auto-approve", "-no-color")
 				} else {
 					run(0, "plan", "-no-color", "-detailed-exitcode")
