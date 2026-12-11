@@ -139,7 +139,6 @@ func TestTerraformCLIApp(t *testing.T) {
 		t.Fatal("Terraform did not persist the partial creation ID")
 	}
 	run(2, "plan", "-no-color", "-detailed-exitcode")
-	// Model explicit recovery after checking the persisted object matches HCL.
 	run(0, "untaint", "-no-color", "iru_custom_app.example")
 	run(0, "plan", "-no-color", "-detailed-exitcode")
 	mu.Lock()

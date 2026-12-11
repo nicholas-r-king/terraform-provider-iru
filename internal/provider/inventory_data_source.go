@@ -27,12 +27,12 @@ func (*InventoryDataSource) Metadata(_ context.Context, req datasource.MetadataR
 	resp.TypeName = req.ProviderTypeName + "_inventory"
 }
 func (*InventoryDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Lists ID/name metadata for a documented configuration object family. Useful for migration inventory and selecting import IDs. Never returns scripts, XML, enrollment codes, signed file URLs, device inventory or users. Reads every page with origin/endpoint validation and bounded pagination; results are sorted by UUID.", Attributes: map[string]schema.Attribute{
-		"id":   schema.StringAttribute{Computed: true, MarkdownDescription: "Selected inventory kind."},
-		"kind": schema.StringAttribute{Required: true, MarkdownDescription: "blueprints, tags, custom_scripts, custom_apps, custom_profiles, in_house_apps, ade_integrations, or self_service_categories."},
-		"items": schema.ListNestedAttribute{Computed: true, MarkdownDescription: "Complete UUID/name projection sorted by UUID.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
+	resp.Schema = schema.Schema{MarkdownDescription: "Lists the IDs and names of one type of configuration object, for finding import IDs.", Attributes: map[string]schema.Attribute{
+		"id":   schema.StringAttribute{Computed: true, MarkdownDescription: "Object type to list."},
+		"kind": schema.StringAttribute{Required: true, MarkdownDescription: "`blueprints`, `tags`, `custom_scripts`, `custom_apps`, `custom_profiles`, `in_house_apps`, `ade_integrations` or `self_service_categories`."},
+		"items": schema.ListNestedAttribute{Computed: true, MarkdownDescription: "Objects of that type, sorted by UUID.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
 			"id":   schema.StringAttribute{Computed: true, MarkdownDescription: "Object UUID."},
-			"name": schema.StringAttribute{Computed: true, MarkdownDescription: "Object display name; ADE uses server_name."},
+			"name": schema.StringAttribute{Computed: true, MarkdownDescription: "Display name; the server name for ADE integrations."},
 		}}},
 	}}
 }

@@ -34,8 +34,6 @@ func TestTerraformCLIScriptImportNormalizedContent(t *testing.T) {
 	config := func(script string) {
 		write(fmt.Sprintf("resource \"iru_custom_script\" \"example\" {\n name = %q\n script = %s\n active = false\n}\n", object.Name, script))
 	}
-	// Import must preserve actual remote content; it cannot reconstruct whitespace
-	// stripped by Iru from an earlier creation on another Terraform root.
 	config(fmt.Sprintf("%q", object.Script+"\n"))
 	run(0, "import", "-no-color", "iru_custom_script.example", syntheticID)
 	run(2, "plan", "-no-color", "-detailed-exitcode")

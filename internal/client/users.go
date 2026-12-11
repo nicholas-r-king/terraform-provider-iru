@@ -10,8 +10,6 @@ import (
 	"strings"
 )
 
-// DirectoryUser projects only the documented identity/status fields needed to
-// select existing device assignments. No deprecated IDs or directory internals.
 type DirectoryUser struct {
 	ID       string  `json:"id"`
 	Name     *string `json:"name"`

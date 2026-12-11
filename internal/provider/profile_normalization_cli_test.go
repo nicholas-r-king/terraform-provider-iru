@@ -14,8 +14,6 @@ import (
 	"github.com/nicholas-r-king/terraform-provider-iru/internal/client"
 )
 
-// Model the live-observed API rewrite, including a separately generated root UUID.
-// The nested payload remains user-managed and must still detect/repair drift.
 func TestTerraformCLIProfileGeneratedEnvelope(t *testing.T) {
 	const source = `<plist version="1.0"><dict><key>PayloadUUID</key><string>source-uuid</string><key>PayloadIdentifier</key><string>source-id</string><key>PayloadDisplayName</key><string>Source name</string><key>PayloadType</key><string>Configuration</string><key>PayloadVersion</key><integer>1</integer><key>PayloadContent</key><array><dict><key>PayloadIdentifier</key><string>nested-id</string><key>Setting</key><string> managed value </string></dict></array></dict></plist>`
 	const mdm = "com.kandji.profile.custom." + syntheticID

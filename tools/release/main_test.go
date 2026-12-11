@@ -89,8 +89,6 @@ func TestReleaseArchiveExplicitlyIncludesRootSourceNotice(t *testing.T) {
 		t.Fatal(err)
 	}
 	config := strings.ReplaceAll(string(raw), "\r\n", "\n")
-	// The pinned fileglob matcher treats the slash after ** literally, so the
-	// recursive subtree pattern cannot supply root SOURCE.txt on its own.
 	for _, source := range []string{"release-legal/SOURCE.txt", "release-legal/**/*"} {
 		if !strings.Contains(config, "\n      - src: "+source+"\n") {
 			t.Fatalf("missing root source notice or nested legal tree: %s", source)
@@ -159,8 +157,29 @@ func TestTagReleaseRequiresAllNativeGatesBeforeSigningAndPublishing(t *testing.T
 	}
 }
 
-// A real trimmed Go executable exercises the metadata reader: linker flags are
-// absent from Go's build metadata when -trimpath is enabled. Never run the fixture.
+func TestManualRegistryVerificationCannotPublishOrAccessSigningSecrets(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "registry-verify.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	workflow := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	for _, required := range []string{"workflow_dispatch:", "permissions:\n  contents: read", "persist-credentials: false", "terraform_wrapper: false", "release.py tag", "release.py registry", "os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15]"} {
+		if !strings.Contains(workflow, required) {
+			t.Fatalf("missing read-only Registry verification control: %s", required)
+		}
+	}
+	for _, forbidden := range []string{"contents: write", "secrets.", "environment:", "release create", "release edit", "publish-release.sh", "--method PATCH", "--method POST"} {
+		if strings.Contains(workflow, forbidden) {
+			t.Fatalf("manual verification must not publish or access signing secrets: %s", forbidden)
+		}
+	}
+	for _, use := range regexp.MustCompile(`(?m)^\s+- uses: (.+)$`).FindAllStringSubmatch(workflow, -1) {
+		if !regexp.MustCompile(`^[^@\s]+@[a-f0-9]{40}(?: #.*)?$`).MatchString(use[1]) {
+			t.Fatal("every manual verification action must be pinned to a full commit")
+		}
+	}
+}
+
 func TestTrimmedReleaseBinaryMetadata(t *testing.T) {
 	if runtime.Version() != "go1.27.3" {
 		t.Skip("release binaries use the pinned Go 1.27.3 toolchain")
@@ -226,7 +245,6 @@ func TestTrimmedReleaseBinaryMetadata(t *testing.T) {
 		return name
 	}
 	target := runtime.GOOS + "_" + runtime.GOARCH
-	// The generated go.mod traversal boundary deliberately does not ship.
 	name := writePackage("0.1.0-alpha.1", "")
 	if err := verifyZIP(name, "0.1.0-alpha.1", sha, target); err != nil {
 		t.Fatal(err)
@@ -272,9 +290,6 @@ func TestArchiveRejectsTraversalAndDuplicates(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			// ZIP directory entries have no body. Keep valid empty directory
-			// placeholders so the verifier, rather than the fixture writer,
-			// rejects substituting directories for required release files.
 			if strings.HasSuffix(member, "/") {
 				continue
 			}
@@ -372,7 +387,6 @@ func TestGeneratedLegalTreeIsOutsideGoPackageTraversal(t *testing.T) {
 	if err := createLegalDirectory(legal); err != nil {
 		t.Fatal(err)
 	}
-	// Even a future retained source notice must not become a provider package.
 	if err := os.WriteFile(filepath.Join(legal, "copyright_test.go"), []byte("intentionally invalid Go source\n"), 0600); err != nil {
 		t.Fatal(err)
 	}

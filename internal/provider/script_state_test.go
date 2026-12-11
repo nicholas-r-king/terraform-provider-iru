@@ -45,7 +45,6 @@ func TestAppApplyRetainsScriptsAfterAPINormalization(t *testing.T) {
 	if !state.Raw.Equal(want.Raw) {
 		t.Fatal("normalized script response would violate planned known values")
 	}
-	// Exercise Create's state mapping with the normalized response as well.
 	encoded, err := json.Marshal(remote)
 	if err != nil {
 		t.Fatal(err)

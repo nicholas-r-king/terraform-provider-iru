@@ -131,3 +131,39 @@ func TestLibraryLookupRequiresCompleteUnambiguousPages(t *testing.T) {
 		t.Fatal("Blueprint names must not select the first match")
 	}
 }
+
+func TestListBlueprintLibraryItemsReturnsCompleteSortedProjection(t *testing.T) {
+	path := "/api/v1/blueprints/" + testCategory + "/list-library-items"
+	second := "00000000-0000-4000-8000-000000000002"
+	c := testClient(t, func(req *http.Request) (*http.Response, error) {
+		if req.Method != "GET" || req.URL.Path != path {
+			t.Fatal("unexpected Library Item listing request")
+		}
+		if req.URL.Query().Get("offset") == "" {
+			return response(200, `{"count":2,"next":"`+path+`?offset=1","results":[{"id":"`+strings.ToUpper(testID)+`","name":"Synthetic later","assignment_node_id":"synthetic-node"}]}`), nil
+		}
+		return response(200, `{"count":2,"next":null,"results":[{"id":"`+second+`","name":"Synthetic earlier","secret":"synthetic-secret"}]}`), nil
+	})
+	items, err := c.ListBlueprintLibraryItems(context.Background(), testCategory)
+	if err != nil || len(items) != 2 {
+		t.Fatal("complete listing failed", err)
+	}
+	if items[0].ID > items[1].ID || (items[0].ID != testID && items[1].ID != testID) {
+		t.Fatal("listing must lowercase IDs and sort by ID")
+	}
+	data, _ := json.Marshal(items)
+	if strings.Contains(string(data), "node") || strings.Contains(string(data), "secret") {
+		t.Fatal("listing projection exposed excluded fields")
+	}
+	c = testClient(t, func(*http.Request) (*http.Response, error) { return response(200, `{"next":null,"results":[]}`), nil })
+	if items, err := c.ListBlueprintLibraryItems(context.Background(), testCategory); err != nil || items == nil || len(items) != 0 {
+		t.Fatal("an empty Blueprint must list as an empty, non-nil membership")
+	}
+	c = testClient(t, func(*http.Request) (*http.Response, error) { return response(404, `{"detail":"Not found."}`), nil })
+	if _, err := c.ListBlueprintLibraryItems(context.Background(), testCategory); err == nil || IsLibraryMembershipAbsent(err) {
+		t.Fatal("a collection HTTP404 must be an error, not an empty membership")
+	}
+	if _, err := c.ListBlueprintLibraryItems(context.Background(), "../bad"); err == nil {
+		t.Fatal("invalid Blueprint UUID accepted")
+	}
+}

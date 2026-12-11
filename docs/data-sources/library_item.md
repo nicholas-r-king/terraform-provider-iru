@@ -9,22 +9,9 @@ description: |-
 
 # iru_library_item (Data Source)
 
-Reads one existing Library Item's membership metadata in a Blueprint by exact UUID. Does not expose assignment-node placement, mutate membership, or collect device/status/activity data.
+Finds a Library Item within a Blueprint by UUID.
 
-Supply an existing Blueprint UUID and the exact Library Item UUID expected in
-that Blueprint. The documented list endpoint is Blueprint-scoped; this is not a
-tenant-wide Library inventory lookup. Missing membership produces a diagnostic.
-Names and first-match selection are not supported.
-
-All pages are checked before returning a result. Pagination is restricted to
-the configured tenant origin and listing endpoint, with a two-minute overall
-timeout, 100-page and 10,000-item safety bounds. Repeated pages/UUIDs and unsafe
-pagination URLs produce diagnostics. Read retries and redirect refusal follow
-the provider client policy.
-
-Only ID/name metadata is returned. The API list does not provide assignment-node
-placement; membership here does not establish a particular Assignment Map node.
-No assignment mutation, enrollment secret, device status or activity is managed.
+Finds a Library Item within one Blueprint. To list a Blueprint's items, use `iru_blueprint_library_items`.
 
 ## Example Usage
 
@@ -32,7 +19,6 @@ No assignment mutation, enrollment secret, device status or activity is managed.
 ```terraform
 # SPDX-License-Identifier: MPL-2.0
 
-# Synthetic UUIDs: replace with an existing Blueprint and one of its Library Items.
 data "iru_library_item" "selected" {
   blueprint_id    = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
   library_item_id = "11111111-2222-4333-8444-555555555555"
@@ -50,7 +36,7 @@ output "library_item_name" {
 ### Required
 
 - `blueprint_id` (String) Existing Blueprint UUID whose Library Item list is searched.
-- `library_item_id` (String) Exact Library Item UUID expected in that Blueprint.
+- `library_item_id` (String) Library Item UUID.
 
 ### Read-Only
 

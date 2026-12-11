@@ -42,12 +42,12 @@ func (*InHouseAppResource) Metadata(_ context.Context, req resource.MetadataRequ
 	resp.TypeName = req.ProviderTypeName + "_in_house_app"
 }
 func (*InHouseAppResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Manages an In-House App Library Item using a validated file_key or local IPA source_file/source_sha256. Local uploads must reach Iru's VALIDATED state before Library Item creation/update. Does not manage assignments or delete detached upload artifacts. Import by Library Item UUID.", Attributes: map[string]schema.Attribute{
+	resp.Schema = schema.Schema{MarkdownDescription: "Manages an In-House App (IPA) Library Item, uploading the IPA from a local file or using one already in Iru. Uploads must pass Iru's validation before the item is saved.", Attributes: map[string]schema.Attribute{
 		"id":             schema.StringAttribute{Computed: true, MarkdownDescription: "Library Item UUID.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 		"name":           schema.StringAttribute{Required: true, MarkdownDescription: "Library Item name."},
-		"file_key":       schema.StringAttribute{Optional: true, Computed: true, Sensitive: true, MarkdownDescription: "Existing validated IPA key or the result of a local upload. Configure this or source_file at creation; omit both to adopt an imported key. Sensitive in displays because keys may reveal private paths/names; retained in state."},
+		"file_key":       schema.StringAttribute{Optional: true, Computed: true, Sensitive: true, MarkdownDescription: "Key of an IPA already uploaded to Iru, or of the one uploaded from `source_file`. Set this or `source_file` at creation; leave both unset on import to keep the existing IPA. Sensitive."},
 		"source_file":    schema.StringAttribute{Optional: true, MarkdownDescription: "Local IPA path to upload and validate. Requires source_sha256; conflicts with a configured file_key."},
-		"source_sha256":  schema.StringAttribute{Optional: true, MarkdownDescription: "Planned IPA SHA256; use filesha256(). Verified locally and against Iru's validated upload metadata."},
+		"source_sha256":  schema.StringAttribute{Optional: true, MarkdownDescription: "SHA-256 of `source_file`, from `filesha256()`. Changing it uploads the new IPA."},
 		"active":         schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), MarkdownDescription: "Activate the Library Item. Defaults to false."},
 		"runs_on_iphone": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), MarkdownDescription: "Target iPhones. Explicitly select at least one platform."},
 		"runs_on_ipad":   schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), MarkdownDescription: "Target iPads."},

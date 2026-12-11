@@ -12,8 +12,6 @@ import (
 	"testing"
 )
 
-// The Apple token and all remote effects are synthetic loopback fixtures. Never
-// replay an ambiguous renewal or claim its local version proves remote success.
 func TestTerraformCLIADEAmbiguousRenewalRetainsStateAndExcludesToken(t *testing.T) {
 	const token = "synthetic-private-apple-renewal-token"
 	encodedToken := base64.StdEncoding.EncodeToString([]byte(token))
@@ -56,7 +54,6 @@ func TestTerraformCLIADEAmbiguousRenewalRetainsStateAndExcludesToken(t *testing.
 					w.WriteHeader(400)
 					return
 				}
-				// The fixture changes before losing/invalidating its response.
 				expiry = "2028-10-29T00:00:00Z"
 				switch fault {
 				case "503":
@@ -96,8 +93,6 @@ func TestTerraformCLIADEAmbiguousRenewalRetainsStateAndExcludesToken(t *testing.
 			config(0)
 			run(0, "import", "-no-color", "iru_ade_integration.example", syntheticID)
 			config(1)
-			// Command arguments contain only this hardcoded synthetic fixture. Real
-			// credentials are never read; production handoff uses a private environment.
 			variable := "-var=renewal_token=" + encodedToken
 			run(0, "plan", "-no-color", variable, "-out=renewal.tfplan")
 			plan := run(0, "show", "-json", "renewal.tfplan")
@@ -140,8 +135,6 @@ func TestTerraformCLIADEAmbiguousRenewalRetainsStateAndExcludesToken(t *testing.
 	}
 }
 
-// Keep the initial 1.11 release's upstream marks-serialization limitation visible
-// instead of skipping ephemeral+sensitive inputs or blaming the provider.
 func TestTerraformCLIADEEphemeralSensitiveInputCompatibility(t *testing.T) {
 	const token = "synthetic-private-combined-marks-token"
 	encodedToken := base64.StdEncoding.EncodeToString([]byte(token))

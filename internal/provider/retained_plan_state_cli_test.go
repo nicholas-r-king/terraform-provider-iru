@@ -132,7 +132,7 @@ func TestTerraformCLIRetainedPlanMetadataPreservesNormalLifecycle(t *testing.T) 
 			}
 			mu.Lock()
 			fault = ""
-			object = nil // Model an independently absent object, not a DELETE.
+			object = nil
 			mu.Unlock()
 			run(2, "plan", "-no-color", "-detailed-exitcode")
 			run(0, "apply", "-auto-approve", "-no-color")

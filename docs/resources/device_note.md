@@ -8,15 +8,9 @@ description: |-
 
 # iru_device_note (Resource)
 
-Manages a Note on an existing enrolled device. This resource never enrolls, deletes, erases or reconfigures the device. Import using device_uuid/note_uuid.
+Manages a note on an enrolled device.
 
-Import requires both the device UUID and Note UUID. Note content can contain HTML; match the exact returned content. Content remains in state even though displays redact it. Destroy deletes only the Note, never the device.
-
-Changing only UUID casing updates the stored spelling without replacing or
-PATCHing the Note. Changing its content still updates the same Note. A genuinely
-different device UUID requires Note replacement and deletes the old Note as part
-of that replacement; inspect that plan before applying. Both replacement orders
-are covered locally. No real device move is implied by synthetic coverage.
+Note content may contain HTML and is stored in state. Changing `device_id` replaces the note. Destroy deletes only the note.
 
 ## Example Usage
 
@@ -43,10 +37,9 @@ resource "iru_device_note" "example" {
 
 ## Import
 
+Import with `<device UUID>/<note UUID>` and match the returned content exactly.
+
 
 ```shell
 terraform import iru_device_note.example aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/11111111-2222-4333-8444-555555555555
 ```
-
-
-The implementation follows the [official Iru API](https://api-docs.iru.com/).

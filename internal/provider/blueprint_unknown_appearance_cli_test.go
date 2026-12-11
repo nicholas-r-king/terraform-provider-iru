@@ -13,9 +13,6 @@ import (
 	"github.com/nicholas-r-king/terraform-provider-iru/internal/client"
 )
 
-// An unknown appearance expression is not permission to write unsupported Map
-// fields. Core must resolve it and the existing ModifyPlan guard must stop even
-// a saved-plan apply before a create/update request reaches the synthetic API.
 func TestTerraformCLIMapUnknownAppearanceStopsBeforeWrite(t *testing.T) {
 	for _, field := range []string{"color", "icon"} {
 		for _, existing := range []bool{false, true} {

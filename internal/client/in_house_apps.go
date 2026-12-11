@@ -51,9 +51,6 @@ func decodeInHouseApp(data []byte, expected string) (InHouseApp, error) {
 	return value, nil
 }
 
-// Configuration reads observe platform flags without imposing write-side
-// platform selection rules. Optional metadata stays null and digest case stays
-// exactly as reported; a lookup does not prove installer availability/integrity.
 func decodeInHouseAppConfiguration(data []byte, expected string) (InHouseApp, error) {
 	var value InHouseApp
 	var fields map[string]json.RawMessage
@@ -100,8 +97,6 @@ func (c *Client) GetInHouseApp(ctx context.Context, id string) (InHouseApp, erro
 	return decodeInHouseApp(data, id)
 }
 
-// GetInHouseAppConfiguration performs an exact GET with the observation-only
-// decoder, never a write, collection traversal or installer URL download.
 func (c *Client) GetInHouseAppConfiguration(ctx context.Context, id string) (InHouseApp, error) {
 	if !ValidID(id) {
 		return InHouseApp{}, errors.New("In-House App ID must be a UUID")

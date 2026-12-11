@@ -8,9 +8,7 @@ description: |-
 
 # iru_user (Data Source)
 
-Reads one existing directory integration user by exact UUID. Returns identity/status metadata for selecting device assignments. Personal metadata remains in Terraform state. Does not create, modify or delete the directory user.
-
-Only the documented exact-UUID GET is used. A missing object reports an error; the lookup does not create a replacement or modify assignments. Omitted API status fields remain null rather than becoming invented defaults.
+Reads a directory user by UUID.
 
 ## Example Usage
 
@@ -27,7 +25,7 @@ data "iru_user" "example" {
 
 ### Required
 
-- `user_id` (String) Exact directory-user UUID. Deprecated integer IDs and name/email searches are not accepted.
+- `user_id` (String) Directory user UUID.
 
 ### Read-Only
 

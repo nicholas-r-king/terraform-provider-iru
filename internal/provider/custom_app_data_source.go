@@ -47,23 +47,23 @@ func (*CustomAppDataSource) Metadata(_ context.Context, req datasource.MetadataR
 }
 
 func (*CustomAppDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads one exact Custom App Library Item configuration through GET only. Returns observed installation settings, exact scripts and optional metadata without resource defaults or write constraints. Missing/null core fields fail; optional missing/null values remain null. Does not expose signed URLs/upload credentials or download, upload, assign, activate, install or execute anything. The single-object endpoint is not paginated.", Attributes: map[string]schema.Attribute{
-		"library_item_id":          schema.StringAttribute{Required: true, MarkdownDescription: "Exact existing Custom App Library Item UUID. Names and partial IDs are not accepted."},
+	resp.Schema = schema.Schema{MarkdownDescription: "Reads a Custom App Library Item by UUID.", Attributes: map[string]schema.Attribute{
+		"library_item_id":          schema.StringAttribute{Required: true, MarkdownDescription: "Library Item UUID."},
 		"id":                       schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical Custom App UUID."},
 		"name":                     schema.StringAttribute{Computed: true, MarkdownDescription: "Current Library Item display name."},
-		"file_key":                 schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Reported uploaded installer key. Sensitive in displays because keys can reveal private paths/names; stored in state. Not an installer export or download URL."},
-		"install_type":             schema.StringAttribute{Computed: true, MarkdownDescription: "Observed package, zip or image installation type."},
-		"install_enforcement":      schema.StringAttribute{Computed: true, MarkdownDescription: "Observed install_once, continuously_enforce or no_enforcement setting. Reading never enforces installation."},
-		"audit_script":             schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Exact audit-script bytes returned by Iru. Sensitive in displays and stored in state."},
-		"preinstall_script":        schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Exact preinstall-script bytes returned by Iru. Sensitive in displays and stored in state."},
-		"postinstall_script":       schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Exact postinstall-script bytes returned by Iru. Sensitive in displays and stored in state."},
+		"file_key":                 schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Installer file key. Sensitive."},
+		"install_type":             schema.StringAttribute{Computed: true, MarkdownDescription: "`package`, `zip` or `image`."},
+		"install_enforcement":      schema.StringAttribute{Computed: true, MarkdownDescription: "`install_once`, `continuously_enforce` or `no_enforcement`."},
+		"audit_script":             schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Audit script. Sensitive."},
+		"preinstall_script":        schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Preinstall script. Sensitive."},
+		"postinstall_script":       schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Postinstall script. Sensitive."},
 		"active":                   schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether Iru reports this Library Item as active. Reading never activates it."},
 		"restart":                  schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether Iru reports restart enabled. Reading never restarts a device."},
-		"unzip_location":           schema.StringAttribute{Computed: true, MarkdownDescription: "Observed extraction location, or null when omitted/null. Empty remains empty."},
-		"show_in_self_service":     schema.BoolAttribute{Computed: true, MarkdownDescription: "Observed Self Service visibility, or null when omitted/null, distinct from false."},
+		"unzip_location":           schema.StringAttribute{Computed: true, MarkdownDescription: "Where a zip is extracted, if set."},
+		"show_in_self_service":     schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the item appears in Self Service; null when not reported."},
 		"self_service_category_id": schema.StringAttribute{Computed: true, MarkdownDescription: "Reported Self Service category UUID, or null when omitted/null. Preserved while hidden."},
 		"self_service_recommended": schema.BoolAttribute{Computed: true, MarkdownDescription: "Reported recommendation flag, or null when omitted/null, distinct from false. Preserved while hidden."},
-		"sha256":                   schema.StringAttribute{Computed: true, MarkdownDescription: "Reported installer SHA256, or null when omitted/null. Never computed from the key or treated as verification of downloaded bytes."},
+		"sha256":                   schema.StringAttribute{Computed: true, MarkdownDescription: "Installer SHA-256 reported by Iru, if any."},
 		"file_size":                schema.Int64Attribute{Computed: true, MarkdownDescription: "Reported installer size, or null when omitted/null. Zero remains known zero; no binary is downloaded."},
 	}}
 }
@@ -106,7 +106,6 @@ func (d *CustomAppDataSource) Read(ctx context.Context, req datasource.ReadReque
 		resp.Diagnostics.AddError("Unable to read Iru Custom App configuration", err.Error())
 		return
 	}
-	// Observe configuration without source equivalence, defaults or upload metadata.
 	data := appLookupModel{LibraryItemID: id,
 		ID:                     types.StringValue(current.ID),
 		Name:                   types.StringValue(current.Name),

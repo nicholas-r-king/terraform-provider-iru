@@ -9,11 +9,6 @@ import (
 	"strings"
 )
 
-// ProfileSourceEquivalent compares managed payloads while verifying the three
-// top-level metadata fields Iru generates from the Library Item. Nested payload
-// identifiers, scope changes, policy values and unknown root keys are not ignored.
-// Live API reads show the generated payload UUID is independent of the item ID.
-// Item identity is checked by the client; payload identity is server-generated.
 func ProfileSourceEquivalent(source string, remote Profile) bool {
 	a, ok := parseProfilePlist(source)
 	if !ok {
@@ -46,8 +41,7 @@ func ProfileSourceEquivalent(source string, remote Profile) bool {
 		delete(a.Dict, key)
 		delete(b.Dict, key)
 	}
-	// Only the observed default System scope can be added when the source omits
-	// it. An explicit User scope must never silently compare equal to System.
+	// Iru adds PayloadScope=System when omitted; an explicit User scope still differs.
 	if _, exists := a.Dict["PayloadScope"]; !exists {
 		if scope, exists := b.Dict["PayloadScope"]; exists {
 			if scope.Kind != "string" || scope.Text != "System" {
@@ -71,9 +65,6 @@ type plistXMLNode struct {
 	children []*plistXMLNode
 }
 
-// A bounded, non-network XML plist comparison parser. Keep scalar text exact;
-// only whitespace between container elements and dictionary order are formatting.
-// Unsupported encodings/structures fail comparison rather than mask drift.
 func parseProfilePlist(content string) (plistValue, bool) {
 	bad := plistValue{}
 	if len(content) == 0 || len(content) > responseLimit {

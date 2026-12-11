@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// A declared nonzero total contradicts an empty final page. It must not become
-// an absence decision or a successful truncated inventory.
 func TestDeclaredPaginationTotalCannotProveFalseAbsence(t *testing.T) {
 	for _, kind := range []string{"tag", "membership", "inventory"} {
 		t.Run(kind, func(t *testing.T) {

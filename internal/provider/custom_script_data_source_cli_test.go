@@ -86,12 +86,10 @@ func TestTerraformCLICustomScriptConfiguration(t *testing.T) {
 	if values["script"] != lookupScriptText || values["remediation_script"] != lookupRemediationText || values["active"] != false || values["restart"] != false || values["show_in_self_service"] != nil || values["self_service_category_id"] != nil || values["self_service_recommended"] != nil {
 		t.Fatal("exact bytes, known false or optional nulls changed")
 	}
-	// Every managed execution flag and optional metadata transition is observed,
-	// without imposing write-side combinations or trimming shell whitespace.
 	for _, mode := range []string{"true", "hidden-metadata", "false", "null", "missing", "every-15-min", "no-enforcement", "empty-remediation"} {
 		mu.Lock()
 		fields["name"] = "Synthetic " + mode
-		fields["script"] = lookupScriptText + "  " // semantically meaningful trailing spaces
+		fields["script"] = lookupScriptText + "  "
 		fields["active"], fields["restart"] = mode == "true", mode == "true"
 		fields["execution_frequency"] = "every_day"
 		fields["remediation_script"] = lookupRemediationText

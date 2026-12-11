@@ -31,10 +31,8 @@ type ADEIntegration struct {
 		Phone *string `json:"phone"`
 		Email *string `json:"email"`
 	} `json:"defaults"`
-	ServerName        string `json:"server_name"`
-	AccessTokenExpiry string `json:"access_token_expiry"`
-	// Normalized assignment metadata. Legacy responses contain blueprint.id;
-	// the current GET description documents blueprint_id and routing explicitly.
+	ServerName          string  `json:"server_name"`
+	AccessTokenExpiry   string  `json:"access_token_expiry"`
 	BlueprintID         *string `json:"-"`
 	UseBlueprintRouting bool    `json:"-"`
 }
@@ -74,8 +72,6 @@ func adeMultipart(input ADEInput, token []byte) ([]byte, string, error) {
 	}
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
-	// A multipart field has no JSON null type. The routing selection is explicit;
-	// its absent Blueprint is represented by an empty blueprint_id form field.
 	for field, value := range map[string]string{"blueprint_id": input.BlueprintID, "use_blueprint_routing": strconv.FormatBool(input.UseBlueprintRouting), "phone": input.Phone, "email": input.Email} {
 		if w.WriteField(field, value) != nil {
 			return nil, "", errors.New("could not encode ADE metadata")
@@ -128,8 +124,6 @@ func decodeADEAssignment(fields map[string]json.RawMessage, value *ADEIntegratio
 			return invalid
 		}
 	} else if value.UseBlueprintRouting {
-		// The GET description explicitly pairs routing=true with blueprint_id=null.
-		// An omitted field or null legacy object is not proof of that assignment.
 		return invalid
 	}
 	if value.Blueprint.ID != "" {
@@ -157,7 +151,6 @@ func (c *Client) CreateADEIntegration(ctx context.Context, input ADEInput, token
 	if err != nil {
 		return ADEIntegration{}, err
 	}
-	// Iru documents HTTP 200 for ADE integration creation.
 	data, err := c.requestEncoded(ctx, http.MethodPost, adePath+"/", body, contentType, http.StatusOK)
 	if err != nil {
 		return ADEIntegration{}, err

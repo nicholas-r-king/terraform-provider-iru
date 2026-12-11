@@ -10,15 +10,12 @@ description: |-
 
 Manages Blueprint, user, asset-tag and tag settings of an existing enrolled device through GET/PATCH. Omitted settings are observed but not written. Import by device UUID. Destroy releases management and retains the device and its settings; enrollment, erasure, deletion and commands are never performed.
 
-This resource adopts an already enrolled device. Omitted fields are observed but excluded from PATCH. An explicit empty user_id or asset_tag sends JSON null; tags = [] clears the tag list. Blueprint assignment requires a UUID; Blueprint clearing is not invented. Changing device_id releases the old mapping and adopts the new existing record. Destroy does not erase, unenroll, delete, or reset either device. Match existing configured values for a no-change import plan.
+Manages the settings of an existing enrolled device.
 
-A successful PATCH is followed by GET and configured-value verification. Permission/read errors retain prior state, and ambiguous writes are not replayed. A verified 404 removes the settings mapping from state but cannot re-enroll or recreate a missing device.
-
-A different `device_id` UUID replaces only the settings projection. UUID casing
-alone is an in-place spelling update with no API write. On a real selector change,
-omitted settings are observed from the new record; the prior record's observed
-values are not copied to it. Both Terraform replacement orders retain the old
-and new remote records.
+- Omitted fields are read but never written.
+- An empty `user_id` or `asset_tag` clears it; `tags = []` clears all tags.
+- Changing `device_id` moves management to another device without changing the first one.
+- Destroy only removes the resource from state; it never erases, unenrolls or deletes the device.
 
 ## Example Usage
 
@@ -36,14 +33,14 @@ resource "iru_device_settings" "example" {
 
 ### Required
 
-- `device_id` (String) Existing enrolled or ADE-device record UUID, according to resource type. A different UUID releases the old settings and adopts the new record; casing alone does not replace it.
+- `device_id` (String) UUID of the existing device (or ADE device, for `iru_ade_device_settings`). Changing it moves management to that device.
 
 ### Optional
 
 - `asset_tag` (String) Asset tag. Omit to leave unmanaged. For enrolled devices only, an empty string explicitly clears it.
-- `blueprint_id` (String) Assigned Blueprint UUID. Omit to observe without managing it.
-- `tags` (Set of String) Full set of assigned tag names. Omit to observe without writing; an explicit empty set clears all tags. ADE management requires the GET response to report tags; an omitted list is unknown, never assumed empty. Tag definitions are separate from this setting.
-- `user_id` (String) Assigned directory-user UUID. Omit to leave unmanaged. ADE may report a legacy decimal user identifier when omitted; it is read-only and cannot be configured or sent back as a UUID. For enrolled devices only, an empty string explicitly clears assignment.
+- `blueprint_id` (String) Assigned Blueprint UUID. Leave unset to leave it unmanaged.
+- `tags` (Set of String) Full set of assigned tag names. Leave unset to leave tags unmanaged; `[]` removes all tags.
+- `user_id` (String) Assigned user UUID. Leave unset to leave it unmanaged. On enrolled devices, an empty string removes the assignment.
 
 ### Read-Only
 
@@ -51,10 +48,9 @@ resource "iru_device_settings" "example" {
 
 ## Import
 
+Import by device UUID and match the existing settings.
+
 
 ```shell
 terraform import iru_device_settings.example 11111111-2222-4333-8444-555555555555
 ```
-
-
-Contract: [official Iru API](https://api-docs.iru.com/).

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-# Targets GoReleaser v2.19.0. See RELEASING.md before using this file.
+# GoReleaser v2.19.0
 version: 2
 project_name: terraform-provider-iru
 
@@ -31,8 +31,7 @@ archives:
         info:
           mode: 0644
           mtime: '2000-01-01T00:00:00Z'
-      # The pinned glob matcher requires a slash after **; list root notices
-      # explicitly and preserve the nested runtime/dependency legal tree.
+      # The glob matcher needs a path after **, so root notices are listed separately.
       - src: release-legal/SOURCE.txt
         info:
           mode: 0644
@@ -49,10 +48,7 @@ checksum:
     - glob: terraform-registry-manifest.json
       name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
 
-# The workflow signs only the checked checksum file after all native gates pass.
-# No signing key is made available to GoReleaser or the build/test jobs.
 release:
-  # GitHub writes are owned exclusively by the gated publish workflow job.
   disable: 'true'
   github:
     owner: nicholas-r-king

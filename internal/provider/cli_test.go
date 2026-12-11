@@ -28,8 +28,6 @@ import (
 
 const cliToken = "synthetic-cli-token"
 
-// Frozen-schema fixture for historical native runners. This wrapper and its
-// selector exist only in the Go test executable, never in the provider binary.
 type historicalSchemaTestProvider struct{ *IruProvider }
 
 func (p *historicalSchemaTestProvider) DataSources(ctx context.Context) []func() datasource.DataSource {
@@ -44,8 +42,6 @@ func (p *historicalSchemaTestProvider) DataSources(ctx context.Context) []func()
 	return selected
 }
 
-// The helper exists ONLY in the Go test binary. The production executable has
-// no helper flags/environment handling and always uses its normal transport.
 func TestMain(m *testing.M) {
 	if os.Getenv("IRU_SYNTHETIC_PROVIDER_HELPER") != "1" {
 		os.Exit(m.Run())
@@ -92,8 +88,6 @@ func TestMain(m *testing.M) {
 	os.Exit(0)
 }
 
-// TestTerraformCLI uses a caller-supplied official CLI and only a local mock.
-// It never downloads a CLI, reads real credentials, or contacts an Iru endpoint.
 func TestTerraformCLI(t *testing.T) {
 	tf := os.Getenv("IRU_TEST_TERRAFORM")
 	if tf == "" {

@@ -8,33 +8,12 @@ description: |-
 
 # iru_in_house_app (Resource)
 
-Manages an In-House App Library Item using a validated file_key or local IPA source_file/source_sha256. Local uploads must reach Iru's VALIDATED state before Library Item creation/update. Does not manage assignments or delete detached upload artifacts. Import by Library Item UUID.
+Manages an In-House App (IPA) Library Item, uploading the IPA from a local file or using one already in Iru. Uploads must pass Iru's validation before the item is saved.
 
-Use an existing validated `file_key`, or configure `source_file` with
-`source_sha256 = filesha256(...)`. Local bytes are verified before and during
-streaming to S3. The provider polls Iru's IPA upload status until `VALIDATED` and
-requires the returned key and checksum to match before writing a Library Item.
-Polling is bounded; failure or timeout does not trigger a Library Item write or
-an automatic upload retry. Signed S3 credentials are not persisted or logged.
-The provider limits local `source_file` uploads to 5 GiB; Iru may impose additional
-IPA validation or size requirements. Larger-source upload support is unverified.
+Set `file_key` to use an IPA already uploaded to Iru, or set `source_file` and `source_sha256 = filesha256(...)` to upload one. The provider waits for Iru to validate the upload before saving the item. Changing `source_sha256` uploads the new IPA and updates the item in place. Uploads are limited to 5 GiB.
 
-Metadata-only updates retain the installer. A changed source checksum replaces
-the installer in place. Destroy deletes the Library Item; detached upload
-artifacts remain because the documented API supplies no deletion operation.
-
-For import, omit both source settings and `file_key` to adopt the existing
-installer. Local paths cannot be reconstructed from Iru. Match the existing
-platform flags and active state before applying imported state.
-
-Installer keys are sensitive in normal Terraform displays, matching the
-configuration lookups, because they can reveal private paths and names. This is
-redaction, not encryption: keys remain in state and machine-readable plan/state
-JSON. Outputs exposing `file_key` must declare `sensitive = true`; it cannot be
-used as a `for_each` instance key. Use stable public labels for addressing and
-review dependent expressions before upgrading. Existing installer values and
-state schema are unchanged; a refresh can persist the new sensitivity metadata
-without an API write or object replacement.
+- `file_key` is sensitive: redacted in output but stored in state.
+- Iru provides no API to delete uploaded files, so destroying the item leaves its upload behind.
 
 ## Example Usage
 
@@ -67,12 +46,12 @@ resource "iru_in_house_app" "local_installer" {
 ### Optional
 
 - `active` (Boolean) Activate the Library Item. Defaults to false.
-- `file_key` (String, Sensitive) Existing validated IPA key or the result of a local upload. Configure this or source_file at creation; omit both to adopt an imported key. Sensitive in displays because keys may reveal private paths/names; retained in state.
+- `file_key` (String, Sensitive) Key of an IPA already uploaded to Iru, or of the one uploaded from `source_file`. Set this or `source_file` at creation; leave both unset on import to keep the existing IPA. Sensitive.
 - `runs_on_ipad` (Boolean) Target iPads.
 - `runs_on_iphone` (Boolean) Target iPhones. Explicitly select at least one platform.
 - `runs_on_tv` (Boolean) Target Apple TVs.
 - `source_file` (String) Local IPA path to upload and validate. Requires source_sha256; conflicts with a configured file_key.
-- `source_sha256` (String) Planned IPA SHA256; use filesha256(). Verified locally and against Iru's validated upload metadata.
+- `source_sha256` (String) SHA-256 of `source_file`, from `filesha256()`. Changing it uploads the new IPA.
 
 ### Read-Only
 
@@ -80,10 +59,9 @@ resource "iru_in_house_app" "local_installer" {
 
 ## Import
 
+Import by Library Item UUID. Leave `file_key`, `source_file` and `source_sha256` unset to keep the existing IPA, and match the platform flags and `active`.
+
 
 ```shell
 terraform import iru_in_house_app.example 11111111-2222-4333-8444-555555555555
 ```
-
-
-The implementation follows the [official Iru API](https://api-docs.iru.com/).

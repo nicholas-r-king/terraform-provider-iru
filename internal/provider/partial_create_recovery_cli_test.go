@@ -10,9 +10,6 @@ import (
 	"testing"
 )
 
-// A successful HTTP status can still describe an incompletely observed create.
-// Check actual Core persistence/reconciliation, not just CreateResponse.State.
-// All writes, objects and credentials here belong to a disposable mock service.
 type partialCreateFixture struct{ kind, config, endpoint, body, identity, invalid string }
 
 func partialCreateFixtures() []partialCreateFixture {
@@ -49,7 +46,7 @@ func TestTerraformCLIPartialCreateRetainsRecoverableIdentity(t *testing.T) {
 							w.WriteHeader(409)
 							return
 						}
-						created = true // Mock commit occurs before the malformed response.
+						created = true
 						partial := map[string]any{c.identity: syntheticID, "private_response": "synthetic-private-response"}
 						if fault == "invalid-field-type" {
 							partial[c.invalid] = map[string]string{"private": "synthetic-private-response"}
@@ -66,7 +63,7 @@ func TestTerraformCLIPartialCreateRetainsRecoverableIdentity(t *testing.T) {
 					reads++
 					path := c.endpoint + "/" + syntheticID
 					if c.kind == "tag" {
-						path = c.endpoint // Tags require a complete listing.
+						path = c.endpoint
 					}
 					if !created || r.URL.Path != path {
 						t.Error("read did not target the captured synthetic object")
@@ -115,8 +112,6 @@ func TestTerraformCLIPartialCreateRetainsRecoverableIdentity(t *testing.T) {
 				if c.kind == "custom_app" && (initial["file_size"] != nil || initial["sha256"] != nil) {
 					t.Fatal("partial App invented unobserved installer metadata")
 				}
-				// A read-only refresh observes the committed mock object, but must
-				// not silently untaint it or claim that the failed creation passed.
 				run(0, "apply", "-refresh-only", "-auto-approve", "-no-color")
 				after := state()
 				if c.kind == "custom_profile" && after["mdm_identifier"] != "synthetic-mdm" {
@@ -135,9 +130,6 @@ func TestTerraformCLIPartialCreateRetainsRecoverableIdentity(t *testing.T) {
 	}
 }
 
-// When the response cannot establish an identity, an empty Terraform state is
-// not proof of remote absence. Do not guess a UUID, search by name, or replay a
-// write. Deliberately leave the resulting new-create plan unapplied.
 func TestTerraformCLIAmbiguousCreateWithoutIdentityDoesNotInventRecovery(t *testing.T) {
 	for _, c := range partialCreateFixtures() {
 		for _, fault := range []string{"missing-id", "invalid-id", "truncated-json", "error-status-with-id"} {
@@ -159,7 +151,7 @@ func TestTerraformCLIAmbiguousCreateWithoutIdentityDoesNotInventRecovery(t *test
 						w.WriteHeader(409)
 						return
 					}
-					created = true // Simulate a committed write even on the HTTP503.
+					created = true
 					w.Header().Set("Content-Type", "application/json")
 					status := 201
 					if fault == "error-status-with-id" {
@@ -174,7 +166,7 @@ func TestTerraformCLIAmbiguousCreateWithoutIdentityDoesNotInventRecovery(t *test
 					if fault == "invalid-id" {
 						body[c.identity] = "synthetic-private-response"
 					} else if fault == "error-status-with-id" {
-						body[c.identity] = syntheticID // Error bodies are not identity evidence.
+						body[c.identity] = syntheticID
 					}
 					_ = json.NewEncoder(w).Encode(body)
 				}))

@@ -85,7 +85,6 @@ func TestTerraformCLIBlueprintRoutingSettings(t *testing.T) {
 		t.Error("destroy altered tenant routing settings")
 	}
 	mu.Unlock()
-	// Re-adopting matching singleton settings is also read-only.
 	run(0, "apply", "-auto-approve", "-no-color")
 	run(0, "plan", "-no-color", "-detailed-exitcode")
 	mu.Lock()

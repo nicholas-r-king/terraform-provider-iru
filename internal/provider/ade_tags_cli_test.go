@@ -112,7 +112,6 @@ func TestTerraformCLIADETagsPreserveUnmanagedAssignmentsAndRecover(t *testing.T)
 	if tags, ok := pull()["tags"].([]any); !ok || len(tags) != 1 || tags[0] != "unmanaged" {
 		t.Fatal("omitted tags were not observed")
 	}
-	// Simulate an older local state without the additive optional/computed field.
 	var legacy map[string]any
 	_ = json.Unmarshal([]byte(run(0, "state", "pull")), &legacy)
 	resources := legacy["resources"].([]any)
@@ -172,7 +171,6 @@ func TestTerraformCLIADETagsPreserveUnmanagedAssignmentsAndRecover(t *testing.T)
 		mu.Unlock()
 		run(0, "apply", "-refresh-only", "-auto-approve", "-no-color")
 		pull()
-		// Finish the explicitly configured synthetic transition after observing it.
 		run(0, "apply", "-auto-approve", "-no-color")
 		run(0, "plan", "-no-color", "-detailed-exitcode")
 	}

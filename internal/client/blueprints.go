@@ -125,8 +125,6 @@ func (c *Client) CreateBlueprint(ctx context.Context, input BlueprintInput) (Man
 	if err := input.Validate(); err != nil {
 		return ManagedBlueprint{}, err
 	}
-	// Keep legacy reads/metadata updates available without promising creation of
-	// a Blueprint model retired by Iru. Also protects older saved create plans.
 	if input.Type == "classic" {
 		return ManagedBlueprint{}, errors.New(ClassicBlueprintCreationUnsupported)
 	}
@@ -166,8 +164,6 @@ func (c *Client) UpdateBlueprint(ctx context.Context, id string, input Blueprint
 	if err != nil {
 		return ManagedBlueprint{}, err
 	}
-	// The documented PATCH response can omit type. Read the complete object;
-	// never invent its type from the requested values.
 	return c.GetManagedBlueprint(ctx, id)
 }
 

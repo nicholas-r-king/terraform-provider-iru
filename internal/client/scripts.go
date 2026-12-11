@@ -52,8 +52,6 @@ func (input ScriptInput) Validate() error {
 	if input.ShowInSelfService && (input.SelfServiceCategoryID == nil || !ValidID(*input.SelfServiceCategoryID)) {
 		return errors.New("show_in_self_service=true requires a UUID self_service_category_id")
 	}
-	// Explicit provider constraints: the API does not document clearing hidden
-	// category metadata. Manage category/recommended only while Self Service is on.
 	if !input.ShowInSelfService && (input.SelfServiceCategoryID != nil || (input.SelfServiceRecommended != nil && *input.SelfServiceRecommended)) {
 		return errors.New("this provider manages self_service_category_id and self_service_recommended only when show_in_self_service=true")
 	}
@@ -92,9 +90,6 @@ func (c *Client) CreateScript(ctx context.Context, input ScriptInput) (Script, e
 	if err := input.Validate(); err != nil {
 		return Script{}, err
 	}
-	// An absent remediation script is optional on creation. Do not submit an
-	// empty value to serializers that reject blank optional script fields.
-	// Clearing nonempty remediation is guarded below after live API rejection.
 	var remediation *string
 	if input.RemediationScript != "" {
 		remediation = &input.RemediationScript
@@ -153,8 +148,6 @@ func (c *Client) UpdateScript(ctx context.Context, id string, input ScriptInput,
 	return result, err
 }
 
-// Keep a valid nonblank name as the stable metadata field. Unchanged optional
-// content/flags are omitted. Unsupported remediation clearing is refused before transport.
 func scriptChanges(input, prior ScriptInput) map[string]any {
 	fields := map[string]any{"name": input.Name}
 	if input.Script != prior.Script {
@@ -197,6 +190,4 @@ func (c *Client) DeleteScript(ctx context.Context, id string) error {
 	return err
 }
 
-// RemediationClearUnsupported records a live-verified API limitation, not a
-// license to replace/delete a Library Item or guess undocumented null semantics.
 const RemediationClearUnsupported = "Clearing existing remediation content is currently unsupported: the live Iru API rejects an empty remediation_script. Retain the current content until a verified clearing contract is available. The provider will not replace or delete the Script to clear this field."

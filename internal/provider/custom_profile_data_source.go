@@ -42,17 +42,17 @@ func (*CustomProfileDataSource) Metadata(_ context.Context, req datasource.Metad
 
 func (*CustomProfileDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
-		"library_item_id": schema.StringAttribute{Required: true, MarkdownDescription: "Exact existing Custom Profile Library Item UUID. Names and partial IDs are not accepted."},
+		"library_item_id": schema.StringAttribute{Required: true, MarkdownDescription: "Library Item UUID."},
 		"id":              schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical Custom Profile UUID."},
 		"name":            schema.StringAttribute{Computed: true, MarkdownDescription: "Current Library Item display name."},
-		"profile":         schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Exact XML plist returned by Iru, including its managed envelope. Sensitive in displays but stored in Terraform state. Does not reconstruct the original upload or normalize XML."},
+		"profile":         schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Profile XML as returned by Iru, including the payload keys Iru generates. Sensitive."},
 		"mdm_identifier":  schema.StringAttribute{Computed: true, MarkdownDescription: "MDM payload identifier reported by Iru."},
 		"active":          schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether Iru reports this Library Item as active. Reading never activates it."},
 	}
 	for name, platform := range map[string]string{"runs_on_mac": "Mac", "runs_on_iphone": "iPhone", "runs_on_ipad": "iPad", "runs_on_tv": "Apple TV", "runs_on_vision": "Apple Vision Pro"} {
-		attrs[name] = schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether Iru reports " + platform + " as a target. No false default is invented for missing/null API fields."}
+		attrs[name] = schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the profile targets " + platform + "."}
 	}
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads the configuration fields supported by iru_custom_profile for one exact existing Library Item UUID through GET only. Returns current XML, MDM identity, activation and platform flags; makes no upload, assignment or device changes. Required remote fields that are missing/null or malformed produce an error instead of empty/false values. Not-found and permission failures are errors. The single-object endpoint is not paginated.", Attributes: attrs}
+	resp.Schema = schema.Schema{MarkdownDescription: "Reads a Custom Profile Library Item by UUID.", Attributes: attrs}
 }
 
 func (d *CustomProfileDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -93,7 +93,6 @@ func (d *CustomProfileDataSource) Read(ctx context.Context, req datasource.ReadR
 		resp.Diagnostics.AddError("Unable to read Iru Custom Profile configuration", err.Error())
 		return
 	}
-	// Report observed bytes, not the managed resource's source-equivalence rules.
 	data := profileLookupModel{
 		LibraryItemID: id, ID: types.StringValue(current.ID), Name: types.StringValue(current.Name),
 		Profile: types.StringValue(current.Profile), MDMIdentifier: types.StringValue(current.MDMIdentifier),

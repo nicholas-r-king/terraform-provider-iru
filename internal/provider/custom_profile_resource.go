@@ -55,7 +55,7 @@ func (*CustomProfileResource) Schema(_ context.Context, _ resource.SchemaRequest
 	for name, platform := range map[string]string{"runs_on_mac": "macOS", "runs_on_iphone": "iPhone", "runs_on_ipad": "iPad", "runs_on_tv": "Apple TV", "runs_on_vision": "Apple Vision"} {
 		attributes[name] = schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), MarkdownDescription: "Target " + platform + ". Defaults to false; choose at least one supported platform."}
 	}
-	resp.Schema = schema.Schema{MarkdownDescription: "Manages one Iru Custom Profile Library Item with explicit target platforms. Does not manage assignments or device inventory. Import by Library Item UUID.", Attributes: attributes}
+	resp.Schema = schema.Schema{MarkdownDescription: "Manages a Custom Profile Library Item.", Attributes: attributes}
 }
 
 func (r *CustomProfileResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
@@ -85,10 +85,6 @@ func (*CustomProfileResource) ValidateConfig(ctx context.Context, req resource.V
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// Validate known independent fields even when another expression is unknown.
-	// Do not turn an unresolved platform into false: only reject an empty target
-	// selection once all platform choices are known. Apply still validates the
-	// complete resolved input immediately before a write.
 	if !data.Name.IsNull() && !data.Name.IsUnknown() && strings.TrimSpace(data.Name.ValueString()) == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("name"), "Invalid profile name", "name must not be empty or whitespace.")
 	}
