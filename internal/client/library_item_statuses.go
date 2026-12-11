@@ -12,8 +12,6 @@ import (
 	"unicode"
 )
 
-// LibraryItemStatus is an observation, not a desired configuration or a claim
-// that an installer ran. Do not retain computer names, logs or EDR details.
 type LibraryItemStatus struct {
 	ID          int64
 	DeviceID    string
@@ -64,9 +62,6 @@ func decodeLibraryItemStatus(raw json.RawMessage) (LibraryItemStatus, error) {
 	return value, nil
 }
 
-// ListLibraryItemStatuses uses the documented paginated status endpoint only.
-// An empty result is a status snapshot, not proof of item absence, assignment
-// placement, device delivery or successful execution. A GET404 remains an error.
 func (c *Client) ListLibraryItemStatuses(ctx context.Context, id string) ([]LibraryItemStatus, error) {
 	if !ValidID(id) {
 		return nil, errors.New("Library Item ID must be a UUID")

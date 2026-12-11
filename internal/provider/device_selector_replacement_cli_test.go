@@ -10,8 +10,6 @@ import (
 	"testing"
 )
 
-// Synthetic records only. A selector replacement relinquishes a projection; it
-// must never create/delete a device or replay the prior device's observed fields.
 func TestTerraformCLIDeviceSelectorReplacementReleaseSafety(t *testing.T) {
 	const first = "aaaaaaaa-bbbb-4ccc-8ddd-111111111111"
 	const second = "bbbbbbbb-cccc-4ddd-8eee-222222222222"

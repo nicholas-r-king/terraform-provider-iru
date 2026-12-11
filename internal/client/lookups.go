@@ -8,11 +8,11 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 )
 
-// Allowlist metadata only. Never serialize enrollment codes, params or counts.
 type Blueprint struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -30,8 +30,6 @@ func (*libraryMembershipAbsentError) Error() string {
 	return "Library Item UUID was not found in the selected Blueprint"
 }
 
-// IsLibraryMembershipAbsent is true only after a complete validated listing.
-// A collection/page HTTP404, permission failure or malformed page is not absence.
 func IsLibraryMembershipAbsent(err error) bool {
 	var absent *libraryMembershipAbsentError
 	return errors.As(err, &absent)
@@ -78,27 +76,41 @@ func (c *Client) nextLibraryPage(raw, expectedPath string) (string, error) {
 	return expectedPath + "?" + u.RawQuery, nil
 }
 
-// FindLibraryItem looks up membership by exact UUID, never assignment placement.
-// Follow every page and reject duplicate IDs, unsafe URLs, cycles and bounds.
 func (c *Client) FindLibraryItem(ctx context.Context, blueprintID, itemID string) (LibraryItem, error) {
 	if !ValidID(blueprintID) || !ValidID(itemID) {
 		return LibraryItem{}, errors.New("Blueprint and Library Item IDs must be UUIDs")
+	}
+	items, err := c.ListBlueprintLibraryItems(ctx, blueprintID)
+	if err != nil {
+		return LibraryItem{}, err
+	}
+	for _, item := range items {
+		if strings.EqualFold(item.ID, itemID) {
+			return item, nil
+		}
+	}
+	return LibraryItem{}, &libraryMembershipAbsentError{}
+}
+
+func (c *Client) ListBlueprintLibraryItems(ctx context.Context, blueprintID string) ([]LibraryItem, error) {
+	if !ValidID(blueprintID) {
+		return nil, errors.New("Blueprint ID must be a UUID")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	path := "/api/v1/blueprints/" + strings.ToLower(blueprintID) + "/list-library-items"
 	next := path
 	pages, ids := map[string]bool{}, map[string]bool{}
-	var found *LibraryItem
+	items := []LibraryItem{}
 	var total paginationTotal
 	for page := 0; ; page++ {
 		if page >= 100 || pages[next] {
-			return LibraryItem{}, errors.New("Library Item pagination exceeded its safety bound or repeated a page")
+			return nil, errors.New("Library Item pagination exceeded its safety bound or repeated a page")
 		}
 		pages[next] = true
 		data, err := c.request(ctx, http.MethodGet, next, nil, http.StatusOK)
 		if err != nil {
-			return LibraryItem{}, err
+			return nil, err
 		}
 		var envelope struct {
 			Count   json.RawMessage `json:"count"`
@@ -106,39 +118,34 @@ func (c *Client) FindLibraryItem(ctx context.Context, blueprintID, itemID string
 			Results *[]LibraryItem  `json:"results"`
 		}
 		if json.Unmarshal(data, &envelope) != nil || envelope.Results == nil || len(envelope.Next) == 0 {
-			return LibraryItem{}, errors.New("Iru returned an invalid Library Item page (content withheld)")
+			return nil, errors.New("Iru returned an invalid Library Item page (content withheld)")
 		}
 		for _, item := range *envelope.Results {
 			if !ValidID(item.ID) || strings.TrimSpace(item.Name) == "" {
-				return LibraryItem{}, errors.New("Iru returned invalid Library Item metadata (content withheld)")
+				return nil, errors.New("Iru returned invalid Library Item metadata (content withheld)")
 			}
 			item.ID = strings.ToLower(item.ID)
 			if ids[item.ID] || len(ids) >= 10000 {
-				return LibraryItem{}, errors.New("Library Item listing repeated a UUID or exceeded its item safety bound")
+				return nil, errors.New("Library Item listing repeated a UUID or exceeded its item safety bound")
 			}
 			ids[item.ID] = true
-			if strings.EqualFold(item.ID, itemID) {
-				copy := item
-				found = &copy
-			}
+			items = append(items, LibraryItem{ID: item.ID, Name: item.Name})
 		}
 		if err := total.observe(envelope.Count, len(ids), string(envelope.Next) == "null"); err != nil {
-			return LibraryItem{}, err
+			return nil, err
 		}
 		if string(envelope.Next) == "null" {
 			break
 		}
 		var raw string
 		if json.Unmarshal(envelope.Next, &raw) != nil || strings.TrimSpace(raw) == "" {
-			return LibraryItem{}, errors.New("Iru returned invalid Library Item pagination metadata")
+			return nil, errors.New("Iru returned invalid Library Item pagination metadata")
 		}
 		next, err = c.nextLibraryPage(raw, path)
 		if err != nil {
-			return LibraryItem{}, err
+			return nil, err
 		}
 	}
-	if found == nil {
-		return LibraryItem{}, &libraryMembershipAbsentError{}
-	}
-	return *found, nil
+	sort.Slice(items, func(i, j int) bool { return items[i].ID < items[j].ID })
+	return items, nil
 }

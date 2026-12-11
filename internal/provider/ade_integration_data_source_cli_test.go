@@ -90,7 +90,6 @@ func TestTerraformCLIADEIntegrationConfiguration(t *testing.T) {
 	if values["integration_id"] != strings.ToUpper(adeLookupID) || values["id"] != adeLookupID || values["blueprint_id"] != syntheticCategory || values["use_blueprint_routing"] != false || values["email"] != contacts["email"] || values["phone"] != contacts["phone"] {
 		t.Fatal("fixed Blueprint or exact contact state changed")
 	}
-	// Current routing=true must pair with null Blueprint, not an empty ID/default.
 	mu.Lock()
 	fixture["blueprint_id"], fixture["use_blueprint_routing"] = nil, true
 	fixture["defaults"] = map[string]any{"email": "synthetic-private-changed@example.invalid", "phone": "synthetic-private-changed-phone"}

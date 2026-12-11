@@ -19,8 +19,6 @@ import (
 	"github.com/nicholas-r-king/terraform-provider-iru/internal/client"
 )
 
-// These resources manage a projection of an existing device. They do not own
-// its enrollment or lifecycle; Delete releases management without an API DELETE.
 type DeviceSettingsResource struct {
 	client *client.Client
 	ade    bool
@@ -46,18 +44,18 @@ func (r *DeviceSettingsResource) Metadata(_ context.Context, req resource.Metada
 func (r *DeviceSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
 		"id":           schema.StringAttribute{Computed: true, MarkdownDescription: "Existing device UUID. This resource does not create a device record.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-		"device_id":    schema.StringAttribute{Required: true, MarkdownDescription: "Existing enrolled or ADE-device record UUID, according to resource type. A different UUID releases the old settings and adopts the new record; casing alone does not replace it.", PlanModifiers: []planmodifier.String{uuidReplacementModifier()}},
-		"blueprint_id": schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "Assigned Blueprint UUID. Omit to observe without managing it."},
-		"user_id":      schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "Assigned directory-user UUID. Omit to leave unmanaged. ADE may report a legacy decimal user identifier when omitted; it is read-only and cannot be configured or sent back as a UUID. For enrolled devices only, an empty string explicitly clears assignment."},
+		"device_id":    schema.StringAttribute{Required: true, MarkdownDescription: "UUID of the existing device (or ADE device, for `iru_ade_device_settings`). Changing it moves management to that device.", PlanModifiers: []planmodifier.String{uuidReplacementModifier()}},
+		"blueprint_id": schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "Assigned Blueprint UUID. Leave unset to leave it unmanaged."},
+		"user_id":      schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "Assigned user UUID. Leave unset to leave it unmanaged. On enrolled devices, an empty string removes the assignment."},
 		"asset_tag":    schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "Asset tag. Omit to leave unmanaged. For enrolled devices only, an empty string explicitly clears it."},
-		"tags":         schema.SetAttribute{Optional: true, Computed: true, ElementType: types.StringType, MarkdownDescription: "Full set of assigned tag names. Omit to observe without writing; an explicit empty set clears all tags. ADE management requires the GET response to report tags; an omitted list is unknown, never assumed empty. Tag definitions are separate from this setting."},
+		"tags":         schema.SetAttribute{Optional: true, Computed: true, ElementType: types.StringType, MarkdownDescription: "Full set of assigned tag names. Leave unset to leave tags unmanaged; `[]` removes all tags."},
 	}
 	description := "Manages Blueprint, user, asset-tag and tag settings of an existing enrolled device through GET/PATCH. Omitted settings are observed but not written. Import by device UUID. Destroy releases management and retains the device and its settings; enrollment, erasure, deletion and commands are never performed."
 	if r.ade {
 		description = "Manages documented ADE-device assignment settings through GET/PATCH. This is the ADE device record UUID, not its enrolled MDM device UUID. Import by ADE-device UUID. Omitted fields remain unmanaged; Blueprint/routing choices are coupled. Destroy only releases Terraform management. No enrollment, erasure or device deletion is performed."
-		attrs["blueprint_id"] = schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "ADE Blueprint UUID. A configured UUID selects that Blueprint and disables routing. An empty string selects Blueprint routing. Omit to leave unmanaged unless use_blueprint_routing is configured."}
-		attrs["use_blueprint_routing"] = schema.BoolAttribute{Optional: true, Computed: true, MarkdownDescription: "Select Blueprint routing. true clears blueprint_id; false requires a configured or existing Blueprint UUID. Omit to leave unmanaged unless blueprint_id is configured."}
-		attrs["override_dep_profile_id"] = schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "ADE Library Item override UUID; empty string relinks to the Blueprint/routing default. Requires the API to report this field so refresh can verify it. Omit to leave unmanaged."}
+		attrs["blueprint_id"] = schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "Blueprint UUID for the ADE device. An empty string selects Blueprint Routing. Leave unset to leave it unmanaged."}
+		attrs["use_blueprint_routing"] = schema.BoolAttribute{Optional: true, Computed: true, MarkdownDescription: "Use Blueprint Routing. `true` clears `blueprint_id`."}
+		attrs["override_dep_profile_id"] = schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "ADE profile Library Item UUID to use instead of the Blueprint default. An empty string returns to the default."}
 	}
 	resp.Schema = schema.Schema{MarkdownDescription: description, Attributes: attrs}
 }
@@ -187,7 +185,7 @@ func deviceConfigDiagnostics(ctx context.Context, obj types.Object, ade bool) di
 			}
 		}
 		if !deviceTagSetKnown(value) {
-			return diagnostics // Defer unknown tag members until apply.
+			return diagnostics
 		}
 		tags := []string{}
 		diagnostics.Append(value.ElementsAs(ctx, &tags, false)...)
@@ -404,8 +402,6 @@ func (r *DeviceSettingsResource) apply(ctx context.Context, cfg, planned types.O
 		diagnostics.AddError("Unable to manage Iru device settings", err.Error())
 		return types.Object{}, false
 	}
-	// Creation adopts an existing record. Save its concrete locator and observed
-	// baseline before any possibly ambiguous PATCH. Update keeps prior state.
 	if capture != nil {
 		observed, diags := deviceSettingsState(ctx, planned, current, r.ade)
 		diagnostics.Append(diags...)
@@ -500,8 +496,6 @@ func (*DeviceSettingsResource) ImportState(ctx context.Context, req resource.Imp
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("device_id"), strings.ToLower(req.ID))...)
 }
 
-// Used by the data sources to construct a correctly typed projection without
-// a resource configuration or exposing the rest of a device response.
 func emptyDeviceSettingsObject(ade bool) types.Object {
 	typesMap := map[string]attr.Type{"id": types.StringType, "device_id": types.StringType, "blueprint_id": types.StringType, "user_id": types.StringType, "asset_tag": types.StringType}
 	values := map[string]attr.Value{}

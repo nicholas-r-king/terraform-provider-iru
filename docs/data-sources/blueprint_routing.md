@@ -10,8 +10,7 @@ description: |-
 
 Reads tenant-wide Blueprint routing manual enrollment settings. The code is sensitive and remains in Terraform state. Does not read routing rules.
 
-The logical `id` is `tenant`. This lookup makes only the documented GET request.
-Treat the resulting state as sensitive because it includes the enrollment code.
+Returns the tenant's routing enrollment settings. `enrollment_code` is sensitive.
 
 ## Example Usage
 
@@ -28,4 +27,4 @@ data "iru_blueprint_routing" "current" {}
 
 - `enrollment_active` (Boolean) Current manual enrollment activation setting.
 - `enrollment_code` (String, Sensitive) Current manual enrollment code. Stored in Terraform state.
-- `id` (String) Logical singleton identifier: tenant.
+- `id` (String) Always `tenant`.

@@ -1,0 +1,20 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+description: |-
+  List a Blueprint's flattened Library Item membership.
+---
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+Lists which Library Items a Blueprint contains, including built-in items, for classic Blueprints and Assignment Maps. Iru's API doesn't expose where an item sits in a map, so moving an item between nodes isn't detected. Pair it with a `check` block to flag changes made outside Terraform on every plan.
+
+## Example Usage
+
+{{ range .ExampleFiles }}
+{{ tffile . }}
+{{ end }}
+
+{{ .SchemaMarkdown | trimspace }}

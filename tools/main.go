@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-// Contributor checks use Go's process APIs directly, with no shell dependency.
 package main
 
 import (
@@ -91,8 +90,6 @@ func executable(name string) (string, error) {
 	return filepath.Abs(path)
 }
 
-// Child-only environment: never read tenant credentials or inherit Terraform
-// CLI overrides/debug settings. Native tests/docs must not inherit cross targets.
 func cleanEnv(env []string) []string {
 	result := []string{}
 	for _, entry := range env {
@@ -162,8 +159,6 @@ func (r runner) verify(skipVet string, checkDocs bool) error {
 	if _, err := r.build(); err != nil {
 		return err
 	}
-	// Leave time for Go to report a package timeout before the outer process
-	// deadline. Slow native CLI suites must not lose their last test/stack trace.
 	if _, err := r.runWithTimeout(20*time.Minute, false, []string{"IRU_TEST_TERRAFORM=" + r.terraform}, r.goExe, "test", "-json", "-timeout=18m", "-vet=off", "-count=1", "./..."); err != nil {
 		return err
 	}
@@ -211,7 +206,6 @@ func (r runner) docs(check bool) error {
 	if err := os.WriteFile(filepath.Join(work, "main.tf"), []byte(hcl), 0600); err != nil {
 		return err
 	}
-	// Schema export configures no live client and uses only synthetic values.
 	env := []string{"TF_CLI_CONFIG_FILE=" + cliPath, "TF_IN_AUTOMATION=1", "TF_INPUT=0", "IRU_API_URL=https://synthetic.api.iru.com", "IRU_API_TOKEN=synthetic-docs-token"}
 	raw, err := r.run(true, env, r.terraform, "-chdir="+work, "providers", "schema", "-json")
 	if err != nil {
@@ -225,7 +219,6 @@ func (r runner) docs(check bool) error {
 	if err := os.WriteFile(schemaPath, aliased, 0600); err != nil {
 		return err
 	}
-	// Pinned official Go tool; no global install or Terraform download.
 	stage, err := os.MkdirTemp(filepath.Join(r.root, ".cache"), "docs-render-")
 	if err != nil {
 		return err
@@ -258,8 +251,6 @@ func (r runner) docs(check bool) error {
 	return nil
 }
 
-// tfplugindocs v0.25.0 accepts short names in supplied schemas. Only alias the
-// address in this temporary document; preserve the actual provider schema.
 func aliasSchema(raw []byte) ([]byte, error) {
 	var document map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &document); err != nil {
@@ -295,8 +286,7 @@ func snapshot(dir string) (map[string][32]byte, error) {
 	return files, err
 }
 
-// The upstream generator clears its output tree. Render to a temporary tree and
-// copy only generated files so untracked notes and conflict copies survive.
+// tfplugindocs clears its output directory, so render to a temporary one and copy the results.
 func copyGeneratedDocs(source, destination string) error {
 	return filepath.WalkDir(source, func(name string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {

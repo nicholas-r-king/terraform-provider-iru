@@ -12,8 +12,6 @@ import (
 	"testing"
 )
 
-// Only loopback fixtures are deleted. A failed DELETE must retain its exact
-// locator, never replay a mutation, and allow independent read reconciliation.
 func TestTerraformCLIDeleteFailuresRetainLocatorsWithoutReplay(t *testing.T) {
 	id, bp := syntheticID, syntheticCategory
 	cases := []struct{ kind, config, endpoint, body, importID string }{
@@ -59,8 +57,6 @@ func TestTerraformCLIDeleteFailuresRetainLocatorsWithoutReplay(t *testing.T) {
 				}
 				deletes++
 				if drop {
-					// Simulate a real deletion with a lost response: never infer success or
-					// resend DELETE solely because the transport failed.
 					exists = false
 					h, ok := w.(http.Hijacker)
 					if !ok {
@@ -152,7 +148,6 @@ func TestTerraformCLIDeleteFailuresRetainLocatorsWithoutReplay(t *testing.T) {
 	}
 }
 
-// Diagnostics expose state field paths only, never attribute values.
 func deleteStateDifferencePaths(left, right any, prefix string) []string {
 	if reflect.DeepEqual(left, right) {
 		return nil
@@ -190,9 +185,6 @@ func deleteStateDifferencePaths(left, right any, prefix string) []string {
 	return []string{prefix}
 }
 
-// Terraform 1.11 can serialize this set of sensitivity paths in a different
-// order after saving otherwise identical state. Canonicalize only that outer
-// path list; never sort attribute values, nested path steps or resource arrays.
 func canonicalDeleteState(t *testing.T, value any) any {
 	t.Helper()
 	encoded, err := json.Marshal(value)

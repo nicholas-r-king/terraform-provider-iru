@@ -27,8 +27,6 @@ const maxInstallerBytes int64 = 5 * 1024 * 1024 * 1024
 
 var s3UploadHost = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*\.s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com$`)
 
-// InstallerUpload contains only durable upload identity/checksum information.
-// Signed URLs, S3 credentials, policies and API response bodies are discarded.
 type InstallerUpload struct {
 	FileKey   string
 	SHA256    string
@@ -83,10 +81,6 @@ func validateUploadTicket(ticket uploadTicket, ipa bool, now time.Time) error {
 	return nil
 }
 
-// UploadInstaller implements the documented two-origin upload workflow. The
-// caller must supply an exact planned checksum. Only the Iru request receives
-// the bearer token; S3 gets a separate client with no Authorization or cookie jar.
-// Files are streamed, never loaded into a multipart buffer or copied to state.
 func (c *Client) UploadInstaller(ctx context.Context, kind, filename, expectedSHA string) (InstallerUpload, error) {
 	if (kind != "custom-app" && kind != "in-house-app") || !ValidInstallerSHA256(expectedSHA) {
 		return InstallerUpload{}, errors.New("installer upload requires a supported kind and exact SHA256")
@@ -97,12 +91,7 @@ func (c *Client) UploadInstaller(ctx context.Context, kind, filename, expectedSH
 	if ctx.Err() != nil {
 		return InstallerUpload{}, errors.New("installer upload canceled before opening source_file")
 	}
-	// On the supported Darwin/Linux targets, a blocking open of a FIFO waits
-	// for a writer before Stat or the context-aware reader can reject it.
-	// O_NONBLOCK lets us inspect the opened descriptor without that rendezvous,
-	// including when a symlink or racing path resolves to a FIFO. Regular files
-	// retain the same descriptor/hash/stream behavior; a path-only Stat would
-	// leave a substitution race between validation and open.
+	// O_NONBLOCK so opening a FIFO can't block before it is rejected.
 	file, err := os.OpenFile(filename, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		return InstallerUpload{}, errors.New("could not open installer source_file (path withheld)")
@@ -149,10 +138,7 @@ func (c *Client) UploadInstaller(ctx context.Context, kind, filename, expectedSH
 			return result, err
 		}
 	} else {
-		// S3 acceptance does not establish Iru processing readiness. Match the
-		// initial five-second grace used by Iru's irupkg upload workflow before
-		// the first Library Item write. This is not a readiness probe, and does
-		// not authorize replaying a POST/PATCH that later returns HTTP 503.
+		// irupkg waits five seconds after upload before the first Library Item write:
 		// https://github.com/kandji-inc/irupkg/blob/3fe1ec778c9e9fe7e7f7308dc8785c90e431df68/src/irupkg/helpers/utils.py
 		if err := c.sleep(ctx, 5*time.Second); err != nil {
 			return result, errors.New("Custom App upload processing wait interrupted; no Library Item write was attempted")
@@ -174,8 +160,6 @@ func (r *contextReader) Read(p []byte) (int, error) {
 }
 
 func (c *Client) streamInstaller(ctx context.Context, file *os.File, size int64, expectedSHA string, ticket uploadTicket) error {
-	// Build only form fields and boundaries in memory. The same open descriptor
-	// is hashed and streamed so replacing the path cannot substitute a new file.
 	var form bytes.Buffer
 	writer := multipart.NewWriter(&form)
 	for _, key := range []string{"key", "x-amz-algorithm", "x-amz-credential", "x-amz-date", "x-amz-security-token", "policy", "x-amz-signature"} {
@@ -201,7 +185,6 @@ func (c *Client) streamInstaller(ctx context.Context, file *os.File, size int64,
 	}
 	req.ContentLength = int64(len(prefix)) + size + int64(len(suffix))
 	req.Header.Set("Content-Type", writer.FormDataContentType())
-	// No bearer token, API User-Agent override, cookies, redirects or retries.
 	httpClient := http.Client{Transport: c.http.Transport, Timeout: 15 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	response, err := httpClient.Do(req)
 	if err != nil {

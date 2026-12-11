@@ -8,14 +8,9 @@ description: |-
 
 # iru_ade_device (Data Source)
 
-Reads only assignment metadata for one exact device UUID. It omits names, serial numbers, user email/name, inventory, secrets and operational history. Makes no mutations.
+Reads a device's assignment metadata by UUID.
 
-Only the documented exact-UUID GET is used. A missing object reports an error; the lookup does not create a replacement or modify assignments. Omitted API status fields remain null rather than becoming invented defaults.
-
-`tags` is the observed set of tag names. A missing field is returned as null;
-an explicit empty list is an empty set. Malformed/null lists fail instead of
-inventing emptiness. This lookup never assigns or clears tags. A legacy numeric
-`user_id` is an exact decimal observation, not a directory UUID to configure.
+`tags` is null when Iru omits it. A legacy numeric `user_id` is returned as a string and can't be used to assign a user.
 
 ## Example Usage
 
@@ -32,7 +27,7 @@ data "iru_ade_device" "example" {
 
 ### Required
 
-- `device_id` (String) Exact device record UUID. For ADE this is the ADE-device UUID, not its enrolled MDM record.
+- `device_id` (String) Device UUID. For ADE devices, the ADE device UUID.
 
 ### Read-Only
 
@@ -40,6 +35,6 @@ data "iru_ade_device" "example" {
 - `blueprint_id` (String) Assigned Blueprint UUID. ADE routing is represented by an empty string.
 - `id` (String) Canonical device UUID.
 - `override_dep_profile_id` (String) ADE Library Item override UUID, or null when cleared or not reported by the API. Management requires the API to report this property.
-- `tags` (Set of String) Observed assigned tag names. ADE returns null when the field is unreported; an empty set is an observed empty list. This lookup never assigns or clears tags.
+- `tags` (Set of String) Assigned tag names; null when Iru doesn't report them.
 - `use_blueprint_routing` (Boolean) Whether the ADE record uses Blueprint routing.
-- `user_id` (String) Assigned directory-user UUID, legacy ADE numeric user ID represented as a decimal string, or null when unassigned. A numeric ID is not a directory UUID and must not be substituted into user lookups or settings writes.
+- `user_id` (String) Assigned user UUID, or null. Older ADE records may return a numeric ID instead, which can't be used to assign a user.

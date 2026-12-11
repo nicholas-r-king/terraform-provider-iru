@@ -83,7 +83,7 @@ func TestTerraformCLIBlueprintLegacyTypePreservedAndMigrationObserved(t *testing
 	run(0, "apply", "-auto-approve", "-no-color")
 	run(0, "plan", "-no-color", "-detailed-exitcode")
 	mu.Lock()
-	object.Type = "map" // Model vendor conversion observed through refresh.
+	object.Type = "map"
 	mu.Unlock()
 	run(0, "plan", "-no-color", "-detailed-exitcode")
 	config("Synthetic renamed", "type=\"classic\"")

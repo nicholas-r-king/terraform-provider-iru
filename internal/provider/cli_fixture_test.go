@@ -17,7 +17,6 @@ import (
 	"time"
 )
 
-// Reuses the test-only provider entrypoint with a fixed synthetic origin/token.
 func mockTerraform(t *testing.T, handler http.Handler) (func(int, ...string) string, func(string)) {
 	t.Helper()
 	tf := os.Getenv("IRU_TEST_TERRAFORM")

@@ -10,7 +10,7 @@ import (
 )
 
 func TestTerraformCLIIncompleteCollectionsPreserveState(t *testing.T) {
-	for _, kind := range []string{"tag", "blueprint_library_item_assignment"} {
+	for _, kind := range []string{"tag"} {
 		t.Run(kind, func(t *testing.T) {
 			var mu sync.Mutex
 			broken := ""
@@ -24,15 +24,7 @@ func TestTerraformCLIIncompleteCollectionsPreserveState(t *testing.T) {
 					w.WriteHeader(405)
 					return
 				}
-				if r.URL.Path == "/api/v1/blueprints/"+syntheticCategory {
-					fmt.Fprintf(w, `{"id":%q,"name":"Synthetic","type":"classic"}`, syntheticCategory)
-					return
-				}
-				endpoint := "/api/v1/tags"
-				if kind != "tag" {
-					endpoint = "/api/v1/blueprints/" + syntheticCategory + "/list-library-items"
-				}
-				if r.URL.Path != endpoint {
+				if r.URL.Path != "/api/v1/tags" {
 					t.Error("unexpected fixture path")
 					w.WriteHeader(400)
 					return
@@ -74,14 +66,8 @@ func TestTerraformCLIIncompleteCollectionsPreserveState(t *testing.T) {
 				fmt.Fprintf(w, `{"count":1,"results":[%s],"next":null}`, item)
 			}))
 			address := "iru_" + kind + ".example"
-			config := "name=\"Synthetic\""
-			importID := syntheticID
-			if kind != "tag" {
-				config = fmt.Sprintf("blueprint_id=%q\nlibrary_item_id=%q", syntheticCategory, syntheticID)
-				importID = syntheticCategory + "/" + syntheticID
-			}
-			write(fmt.Sprintf("resource %q \"example\" {\n%s\n}\n", "iru_"+kind, config))
-			run(0, "import", "-no-color", address, importID)
+			write(fmt.Sprintf("resource %q \"example\" {\nname=\"Synthetic\"\n}\n", "iru_"+kind))
+			run(0, "import", "-no-color", address, syntheticID)
 			before := run(0, "state", "pull")
 			for _, fault := range []string{"truncated-absent", "truncated-found", "late-403", "late-404", "late-503", "late-malformed", "changed-total", "duplicate"} {
 				mu.Lock()

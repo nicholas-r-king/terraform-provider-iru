@@ -48,7 +48,7 @@ func (*CustomScriptResource) Metadata(_ context.Context, req resource.MetadataRe
 
 func (*CustomScriptResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages one Iru Custom Script, including audit/remediation content and Self Service settings. Import by Library Item UUID. No blueprint assignments are managed.",
+		MarkdownDescription: "Manages a Custom Script Library Item, including its remediation script and Self Service settings.",
 		Attributes: map[string]schema.Attribute{
 			"id":                       schema.StringAttribute{Computed: true, MarkdownDescription: "Library Item UUID.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"name":                     schema.StringAttribute{Required: true, MarkdownDescription: "Display name."},
@@ -94,7 +94,6 @@ func (*CustomScriptResource) ValidateConfig(ctx context.Context, req resource.Va
 	if !data.SelfServiceCategoryID.IsNull() && !data.SelfServiceCategoryID.IsUnknown() && !client.ValidID(data.SelfServiceCategoryID.ValueString()) {
 		resp.Diagnostics.AddAttributeError(path.Root("self_service_category_id"), "Invalid category ID", "The category ID must be a UUID.")
 	}
-	// Unknown dependencies are rechecked against resolved values before writes.
 	if data.ShowInSelfService.IsUnknown() {
 		return
 	}
@@ -145,9 +144,7 @@ func scriptState(script client.Script, prior scriptModel) scriptModel {
 	}
 	if script.SelfServiceCategoryID != nil {
 		category := *script.SelfServiceCategoryID
-		// UUIDs are case-insensitive. Preserve configured/prior spelling when
-		// Iru returns the same category in canonical case, avoiding an
-		// inconsistent apply result or perpetual case-only refresh drift.
+		// Keep the configured UUID casing when Iru returns the same category in lowercase.
 		if !prior.SelfServiceCategoryID.IsNull() && !prior.SelfServiceCategoryID.IsUnknown() &&
 			strings.EqualFold(category, prior.SelfServiceCategoryID.ValueString()) {
 			category = prior.SelfServiceCategoryID.ValueString()

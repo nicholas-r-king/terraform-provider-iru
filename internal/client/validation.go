@@ -13,8 +13,6 @@ import (
 const validationResponseLimit = 64 * 1024
 const validationIssueLimit = 16
 
-// Values stored here are selected from source-code constants only. Neither
-// arbitrary JSON keys nor server messages can become an error's contents.
 type validationIssue struct{ field, code string }
 
 func managedValidationEndpoint(endpoint, collection string) bool {
@@ -25,9 +23,6 @@ func managedValidationEndpoint(endpoint, collection string) bool {
 	return found && ValidID(id)
 }
 
-// Canonical field names are confined to the documented managed write schemas.
-// Separate endpoint lists prevent unrelated response keys being reported as
-// validation failures for a different resource.
 func validationFields(endpoint string) map[string]string {
 	var fields []string
 	switch {
@@ -79,9 +74,6 @@ func validationFields(endpoint string) map[string]string {
 	return allowed
 }
 
-// Only an explicit code property may supply a more specific classification.
-// Message-only or unknown-code errors are classified locally as "rejected";
-// free-form English messages are never guessed, echoed, or retained.
 func validationCode(value any) string {
 	code, _ := value.(string)
 	switch code {
@@ -135,9 +127,6 @@ func readValidationIssues(body io.Reader, method, endpoint string, status int) [
 			set[validationIssue{canonical, validationCode(code)}] = true
 		}
 	}
-	// Field-map, errors-wrapper and field/code-list shapes are accepted as
-	// optional diagnostics, not required API response contracts. Traversal is
-	// restricted to these shapes; request/value/message subtrees are ignored.
 	nodes := 0
 	var fieldErrors func(string, any, int)
 	fieldErrors = func(field string, item any, depth int) {
@@ -181,7 +170,6 @@ func readValidationIssues(body io.Reader, method, endpoint string, status int) [
 					add(field, nil)
 				}
 			}
-			// Iterate constant allowlisted fields, not attacker-controlled keys.
 			for field := range allowed {
 				if entry, ok := item[field]; ok {
 					fieldErrors(field, entry, depth+1)

@@ -25,8 +25,8 @@ func (*UserDataSource) Metadata(_ context.Context, req datasource.MetadataReques
 	resp.TypeName = req.ProviderTypeName + "_user"
 }
 func (*UserDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads one existing directory integration user by exact UUID. Returns identity/status metadata for selecting device assignments. Personal metadata remains in Terraform state. Does not create, modify or delete the directory user.", Attributes: map[string]schema.Attribute{
-		"user_id":  schema.StringAttribute{Required: true, MarkdownDescription: "Exact directory-user UUID. Deprecated integer IDs and name/email searches are not accepted."},
+	resp.Schema = schema.Schema{MarkdownDescription: "Reads a directory user by UUID.", Attributes: map[string]schema.Attribute{
+		"user_id":  schema.StringAttribute{Required: true, MarkdownDescription: "Directory user UUID."},
 		"id":       schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical directory-user UUID."},
 		"name":     schema.StringAttribute{Computed: true, MarkdownDescription: "Reported directory display name, or null if omitted."},
 		"email":    schema.StringAttribute{Computed: true, MarkdownDescription: "Reported directory email address, or null if omitted."},

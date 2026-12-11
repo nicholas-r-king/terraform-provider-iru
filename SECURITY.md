@@ -2,11 +2,6 @@
 
 # Security
 
-This project has no supported production release or security response SLA yet.
-Do not put tokens, tenant data, scripts containing secrets, or exploit details in
-public issues. A dedicated private reporting channel has not been configured;
-arrange a private channel with the maintainer before sending sensitive details.
+Report vulnerabilities through [GitHub private vulnerability reporting](https://github.com/nicholas-r-king/terraform-provider-iru/security/advisories/new). Don't include tokens or tenant data in public issues.
 
-Sensitive schema flags redact displays; they do not encrypt Terraform state.
-Protect state and keep credentials in your existing secret-management workflow.
-Report the affected version and a sanitized synthetic reproduction when possible.
+Sensitive attributes are redacted in Terraform output but stored in plain text in state, so protect your state backend.

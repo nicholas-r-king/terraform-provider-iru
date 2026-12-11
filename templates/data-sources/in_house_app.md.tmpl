@@ -10,13 +10,7 @@ description: |-
 
 {{ .Description | trimspace }}
 
-Reads configuration and optional installer metadata for one IPA Library Item
-UUID. The installer key is sensitive and remains in state. Signed URLs, binaries
-and upload credentials are excluded. Reported key/hash/size does not establish
-artifact availability, signing validity or device delivery.
-
-See [configuration lookup behavior](../guides/configuration-lookups.md) for
-selection, errors, nulls and sensitive state handling.
+`file_key` is sensitive. Download URLs and installer files are not returned.
 
 ## Example Usage
 

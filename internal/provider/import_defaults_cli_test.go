@@ -13,9 +13,6 @@ import (
 	"github.com/nicholas-r-king/terraform-provider-iru/internal/client"
 )
 
-// Import must preserve non-default remote values. Omitted configuration defaults
-// must remain visible as proposed changes, rather than silently adopting them or
-// mutating the remote during import/plan. Matching explicit config is a no-op.
 func TestTerraformCLIImportDefaultsRemainReviewable(t *testing.T) {
 	cases := []struct {
 		name, kind, endpoint, matching, omitted string

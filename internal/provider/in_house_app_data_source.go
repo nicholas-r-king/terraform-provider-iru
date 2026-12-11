@@ -41,18 +41,18 @@ func (*InHouseAppDataSource) Metadata(_ context.Context, req datasource.Metadata
 
 func (*InHouseAppDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
-		"library_item_id": schema.StringAttribute{Required: true, MarkdownDescription: "Exact existing In-House App Library Item UUID. Names and partial IDs are not accepted."},
+		"library_item_id": schema.StringAttribute{Required: true, MarkdownDescription: "Library Item UUID."},
 		"id":              schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical In-House App UUID."},
 		"name":            schema.StringAttribute{Computed: true, MarkdownDescription: "Current Library Item display name."},
-		"file_key":        schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Reported IPA installer key. Sensitive in displays because it may reveal private names/paths, but stored in Terraform state. Not a download URL or installer export."},
-		"active":          schema.BoolAttribute{Computed: true, MarkdownDescription: "Observed activation flag. Reading never activates the item."},
-		"sha256":          schema.StringAttribute{Computed: true, MarkdownDescription: "Reported IPA SHA256, or null when missing/null. Letter case is preserved. No installer bytes are downloaded or verified."},
+		"file_key":        schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "IPA file key. Sensitive."},
+		"active":          schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the item is active."},
+		"sha256":          schema.StringAttribute{Computed: true, MarkdownDescription: "IPA SHA-256 reported by Iru, if any."},
 		"file_size":       schema.Int64Attribute{Computed: true, MarkdownDescription: "Reported IPA byte size, or null when missing/null. Zero remains known zero."},
 	}
 	for name, platform := range map[string]string{"runs_on_iphone": "iPhone", "runs_on_ipad": "iPad", "runs_on_tv": "Apple TV"} {
-		attrs[name] = schema.BoolAttribute{Computed: true, MarkdownDescription: "Observed " + platform + " target flag. Missing/null is an error, not an invented false default."}
+		attrs[name] = schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the app targets " + platform + "."}
 	}
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads the supported In-House App resource configuration and optional IPA hash/size for one exact existing Library Item UUID through GET only. Observes flags without managed-resource platform defaults or write constraints. Missing/null required fields fail; missing/null optional metadata stays null. Excludes signed URLs, upload credentials, installer bytes and parsed IPA metadata. Never uploads, assigns, activates, installs or deletes anything. The single-object endpoint is not paginated.", Attributes: attrs}
+	resp.Schema = schema.Schema{MarkdownDescription: "Reads an In-House App Library Item by UUID.", Attributes: attrs}
 }
 
 func (d *InHouseAppDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {

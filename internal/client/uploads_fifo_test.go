@@ -17,8 +17,6 @@ import (
 	"time"
 )
 
-// A subprocess makes the pre-fix blocking open reproducible without leaving a
-// stuck goroutine/FIFO opener behind. Its environment contains no real secrets.
 func TestInstallerFIFOIsRejectedWithoutBlocking(t *testing.T) {
 	if os.Getenv("IRU_FIFO_TEST_HELPER") == "1" {
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
@@ -63,10 +61,6 @@ func TestInstallerFIFOIsRejectedWithoutBlocking(t *testing.T) {
 				ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 				defer cancel()
 				command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestInstallerFIFOIsRejectedWithoutBlocking$")
-				// Race-instrumented binaries sleep for one second at exit by
-				// default, independently of the source-open operation. Disable
-				// only that delay in this child; keep the liveness bound, race
-				// detection, report destination and failure exit code unchanged.
 				command.Env = []string{"PATH=/usr/bin:/bin", "HOME=" + directory, "TMPDIR=" + directory,
 					"GORACE=atexit_sleep_ms=0",
 					"IRU_FIFO_TEST_HELPER=1", "IRU_FIFO_TEST_SOURCE=" + filename,

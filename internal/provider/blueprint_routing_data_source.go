@@ -17,7 +17,7 @@ func (*BlueprintRoutingDataSource) Metadata(_ context.Context, req datasource.Me
 }
 func (*BlueprintRoutingDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{MarkdownDescription: "Reads tenant-wide Blueprint routing manual enrollment settings. The code is sensitive and remains in Terraform state. Does not read routing rules.", Attributes: map[string]schema.Attribute{
-		"id":                schema.StringAttribute{Computed: true, MarkdownDescription: "Logical singleton identifier: tenant."},
+		"id":                schema.StringAttribute{Computed: true, MarkdownDescription: "Always `tenant`."},
 		"enrollment_code":   schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Current manual enrollment code. Stored in Terraform state."},
 		"enrollment_active": schema.BoolAttribute{Computed: true, MarkdownDescription: "Current manual enrollment activation setting."},
 	}}

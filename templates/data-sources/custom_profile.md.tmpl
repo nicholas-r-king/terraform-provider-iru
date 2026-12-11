@@ -10,14 +10,7 @@ description: |-
 
 {{ .Description | trimspace }}
 
-Reads current unsigned XML, MDM identity, activation and platform flags for one
-Library Item UUID. XML is sensitive and remains in state. The API representation
-may include generated envelope metadata; it is not an export of the original
-upload or a validation of Apple payload behavior. Required missing/null fields
-fail rather than becoming false defaults.
-
-See [configuration lookup behavior](../guides/configuration-lookups.md) for
-selection, errors, nulls and sensitive state handling.
+`profile` is sensitive and includes the payload keys Iru generates.
 
 ## Example Usage
 

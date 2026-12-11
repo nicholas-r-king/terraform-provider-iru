@@ -11,9 +11,6 @@ import (
 	"testing"
 )
 
-// All records, Apple-token bytes and API operations below are synthetic. This
-// regression records the tainted-state limitation explicitly; protected Core
-// plans must never reach a replacement create.
 func TestTerraformCLIReplacementGuardsAndTaintLimitation(t *testing.T) {
 	for _, family := range []string{"blueprint", "ade_integration"} {
 		for _, mode := range []string{"force", "taint", "trigger"} {

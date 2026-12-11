@@ -43,7 +43,6 @@ func TestTerraformCLIInHouseAppConfiguration(t *testing.T) {
 			json.NewEncoder(w).Encode(map[string]any{"id": inHouseLookupID, "name": "Synthetic", "file_key": object.FileKey, "active": nil})
 			return
 		}
-		// Excluded URL/pagination/private fields must never be followed or surfaced.
 		values := map[string]any{}
 		json.Unmarshal(mustJSON(t, object), &values)
 		values["file_url"] = "https://other.invalid/synthetic-private-download"

@@ -44,10 +44,10 @@ func (*BlueprintResource) Metadata(_ context.Context, req resource.MetadataReque
 	resp.TypeName = req.ProviderTypeName + "_blueprint"
 }
 func (*BlueprintResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Manages Blueprint container metadata and manual enrollment settings. New resources default to Assignment Map type; classic creation is refused because Iru retired Classic Blueprints. Omitting type on an existing resource preserves its observed type. Legacy reads/import/metadata updates remain available, without a promise of current tenant support. Map nodes, conditions, parameters, Library Item placement, and Blueprint routing rules are not managed. Remote deletion is blocked: the Iru endpoint unmanages all assigned devices and no atomic empty-Blueprint deletion contract has been verified. Observable replacement plans are rejected, but Terraform hides prior state for tainted resources. Use lifecycle prevent_destroy=true to reject those replacements before a new create; otherwise create-before-destroy can create a replacement before DELETE is refused. Remove Terraform management with a removed block using destroy=false when intentionally retaining the Blueprint.", Attributes: map[string]schema.Attribute{
+	resp.Schema = schema.Schema{MarkdownDescription: "Manages a Blueprint's name, description and manual enrollment settings. New Blueprints are Assignment Maps. Destroy is refused because it would affect the Blueprint's devices.", Attributes: map[string]schema.Attribute{
 		"id":                schema.StringAttribute{Computed: true, MarkdownDescription: "Blueprint UUID.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 		"name":              schema.StringAttribute{Required: true, MarkdownDescription: "Unique Blueprint name."},
-		"type":              schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "Defaults to map for a new resource. When omitted for an existing resource, retain its observed type. classic is legacy read/import/update only; creation is refused. Changing type requires replacement, which is blocked.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()}},
+		"type":              schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "`map` or `classic`. Defaults to `map` for new Blueprints and to the existing type on import. Classic Blueprints can't be created, and changing the type is refused.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()}},
 		"description":       schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), MarkdownDescription: "Blueprint description."},
 		"color":             schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "Classic Blueprint icon color. When omitted, use the API value. Do not configure for map Blueprints."},
 		"icon":              schema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "Classic Blueprint icon. When omitted, use the API value. Do not configure for map Blueprints."},
@@ -195,9 +195,7 @@ func (r *BlueprintResource) Update(ctx context.Context, req resource.UpdateReque
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Refuse in both planning and application. The apply-time check also protects
-// saved plans created by an older provider; a preflight count would have a race
-// with a new device assignment before DELETE and is not an atomic safeguard.
+// Also refused at apply time to cover saved plans from older versions.
 func (*BlueprintResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() {
 		if !req.State.Raw.IsNull() {
@@ -215,8 +213,6 @@ func (*BlueprintResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 		return
 	}
 	if req.State.Raw.IsNull() {
-		// A creation-only default avoids changing imported or existing state
-		// merely because the current platform's default differs from a legacy one.
 		if config.Type.IsNull() && (after.Type.IsUnknown() || after.Type.IsNull()) {
 			after.Type = types.StringValue("map")
 			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("type"), after.Type)...)

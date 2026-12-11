@@ -8,7 +8,7 @@ description: |-
 
 # iru_inventory (Data Source)
 
-Lists ID/name metadata for a documented configuration object family. Useful for migration inventory and selecting import IDs. Never returns scripts, XML, enrollment codes, signed file URLs, device inventory or users. Reads every page with origin/endpoint validation and bounded pagination; results are sorted by UUID.
+Lists the IDs and names of one type of configuration object, for finding import IDs.
 
 ## Example Usage
 
@@ -29,12 +29,12 @@ data "iru_inventory" "categories" {
 
 ### Required
 
-- `kind` (String) blueprints, tags, custom_scripts, custom_apps, custom_profiles, in_house_apps, ade_integrations, or self_service_categories.
+- `kind` (String) `blueprints`, `tags`, `custom_scripts`, `custom_apps`, `custom_profiles`, `in_house_apps`, `ade_integrations` or `self_service_categories`.
 
 ### Read-Only
 
-- `id` (String) Selected inventory kind.
-- `items` (Attributes List) Complete UUID/name projection sorted by UUID. (see [below for nested schema](#nestedatt--items))
+- `id` (String) Object type to list.
+- `items` (Attributes List) Objects of that type, sorted by UUID. (see [below for nested schema](#nestedatt--items))
 
 <a id="nestedatt--items"></a>
 ### Nested Schema for `items`
@@ -42,7 +42,4 @@ data "iru_inventory" "categories" {
 Read-Only:
 
 - `id` (String) Object UUID.
-- `name` (String) Object display name; ADE uses server_name.
-
-This lookup makes no mutations. Each result contains only a UUID and display name.
-Self Service categories are list-only in the documented API and have no lifecycle resource.
+- `name` (String) Display name; the server name for ADE integrations.

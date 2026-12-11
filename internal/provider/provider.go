@@ -19,9 +19,7 @@ import (
 var _ provider.Provider = &IruProvider{}
 
 type IruProvider struct {
-	version string
-	// Test injection is available only through Go construction. Production New
-	// leaves this nil; no provider configuration or runtime bypass is exposed.
+	version    string
 	httpClient *http.Client
 }
 type providerModel struct {
@@ -80,9 +78,9 @@ func (p *IruProvider) Configure(ctx context.Context, req provider.ConfigureReque
 }
 
 func (*IruProvider) Resources(context.Context) []func() resource.Resource {
-	return []func() resource.Resource{NewCustomScriptResource, NewCustomAppResource, NewCustomProfileResource, NewBlueprintResource, NewTagResource, NewInHouseAppResource, NewADEIntegrationResource, NewDeviceNoteResource, NewBlueprintRoutingResource, NewDeviceSettingsResource, NewADEDeviceSettingsResource, NewRootAssignmentResource}
+	return []func() resource.Resource{NewCustomScriptResource, NewCustomAppResource, NewCustomProfileResource, NewBlueprintResource, NewTagResource, NewInHouseAppResource, NewADEIntegrationResource, NewDeviceNoteResource, NewBlueprintRoutingResource, NewDeviceSettingsResource, NewADEDeviceSettingsResource}
 }
 
 func (*IruProvider) DataSources(context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{NewBlueprintDataSource, NewLibraryItemDataSource, NewInventoryDataSource, NewBlueprintRoutingDataSource, NewDeviceDataSource, NewADEDeviceDataSource, NewUserDataSource, NewBlueprintTemplatesDataSource, NewADEPublicKeyDataSource, NewCustomProfileDataSource, NewCustomScriptDataSource, NewCustomAppDataSource, NewInHouseAppDataSource, NewADEIntegrationDataSource, NewLibraryItemStatusesDataSource}
+	return []func() datasource.DataSource{NewBlueprintDataSource, NewLibraryItemDataSource, NewInventoryDataSource, NewBlueprintRoutingDataSource, NewDeviceDataSource, NewADEDeviceDataSource, NewUserDataSource, NewBlueprintTemplatesDataSource, NewADEPublicKeyDataSource, NewCustomProfileDataSource, NewCustomScriptDataSource, NewCustomAppDataSource, NewInHouseAppDataSource, NewADEIntegrationDataSource, NewLibraryItemStatusesDataSource, NewBlueprintLibraryItemsDataSource}
 }

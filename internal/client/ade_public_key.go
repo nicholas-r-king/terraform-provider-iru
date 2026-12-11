@@ -15,16 +15,11 @@ import (
 
 const adePublicKeyPath = "/api/v1/integrations/apple/ade/public_key/"
 
-// ADEPublicKey contains only the public PEM and the digest of the exact HTTP
-// response bytes. The digest identifies the response, not a normalized key.
 type ADEPublicKey struct {
 	PEM    string
 	SHA256 string
 }
 
-// GetADEPublicKey reads the tenant's public ABM bootstrap material. Parsing
-// establishes syntax and supported public-key encoding, not certificate trust,
-// validity dates, chain membership, or suitability for a particular ABM account.
 func (c *Client) GetADEPublicKey(ctx context.Context) (ADEPublicKey, error) {
 	data, err := c.request(ctx, http.MethodGet, adePublicKeyPath, nil, http.StatusOK)
 	if err != nil {
@@ -37,8 +32,6 @@ func decodeADEPublicKey(data []byte) (ADEPublicKey, error) {
 	invalid := errors.New("Iru ADE public key response must contain one supported public certificate/key PEM block without other content (response body withheld)")
 	trimmed := bytes.TrimSpace(data)
 	block, rest := pem.Decode(trimmed)
-	// pem.Decode skips leading text and malformed blocks. Refuse that leniency,
-	// as well as multiple blocks, PEM headers, and appended/private material.
 	if block == nil || len(block.Headers) != 0 || len(bytes.TrimSpace(rest)) != 0 ||
 		!bytes.HasPrefix(trimmed, []byte("-----BEGIN "+block.Type+"-----")) ||
 		bytes.Count(trimmed, []byte("-----BEGIN ")) != 1 || bytes.Count(trimmed, []byte("-----END ")) != 1 {

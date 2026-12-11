@@ -48,8 +48,6 @@ func uploadedInstallerMatches(filename, checksum types.String, key, actualKey st
 	return filename.IsNull() || (key == actualKey && (reported == nil || strings.EqualFold(*reported, checksum.ValueString())))
 }
 
-// Optional/computed file_key may be adopted during import. Preserve it on
-// metadata-only updates; a changed source checksum leaves the new key unknown.
 func preserveInstallerKey(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() {
 		return
@@ -80,8 +78,6 @@ func sourceChecksumAfterRead(filename, priorChecksum, priorKey types.String, key
 		return types.StringValue(*reported)
 	}
 	if !priorKey.IsNull() && !priorKey.IsUnknown() && priorKey.ValueString() != key {
-		// Without a reported checksum, a changed remote key cannot be assumed to
-		// contain the configured bytes. Plan a conservative re-upload.
 		return types.StringNull()
 	}
 	return priorChecksum

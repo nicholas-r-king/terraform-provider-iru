@@ -12,9 +12,6 @@ import (
 	"unicode"
 )
 
-// AppConfiguration observes supported metadata without managed-resource defaults
-// or write-side constraints. No signed file URL, upload credential or binary is
-// represented. Missing/null optional metadata remains nil.
 type AppConfiguration struct {
 	ID                     string  `json:"id"`
 	Name                   string  `json:"name"`

@@ -47,7 +47,7 @@ func (*LibraryItemDataSource) Metadata(_ context.Context, req datasource.Metadat
 }
 
 func (*BlueprintDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads one existing Blueprint by exact UUID. Exposes only ID, name and type; no enrollment codes, settings or device inventory.", Attributes: map[string]schema.Attribute{
+	resp.Schema = schema.Schema{MarkdownDescription: "Reads a Blueprint's ID, name and type by UUID.", Attributes: map[string]schema.Attribute{
 		"blueprint_id": schema.StringAttribute{Required: true, MarkdownDescription: "Existing Blueprint UUID. Names and partial matches are not accepted."},
 		"id":           schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical Blueprint UUID."},
 		"name":         schema.StringAttribute{Computed: true, MarkdownDescription: "Blueprint display name."},
@@ -56,9 +56,9 @@ func (*BlueprintDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 }
 
 func (*LibraryItemDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Reads one existing Library Item's membership metadata in a Blueprint by exact UUID. Does not expose assignment-node placement, mutate membership, or collect device/status/activity data.", Attributes: map[string]schema.Attribute{
+	resp.Schema = schema.Schema{MarkdownDescription: "Finds a Library Item within a Blueprint by UUID.", Attributes: map[string]schema.Attribute{
 		"blueprint_id":    schema.StringAttribute{Required: true, MarkdownDescription: "Existing Blueprint UUID whose Library Item list is searched."},
-		"library_item_id": schema.StringAttribute{Required: true, MarkdownDescription: "Exact Library Item UUID expected in that Blueprint."},
+		"library_item_id": schema.StringAttribute{Required: true, MarkdownDescription: "Library Item UUID."},
 		"id":              schema.StringAttribute{Computed: true, MarkdownDescription: "Canonical Library Item UUID."},
 		"name":            schema.StringAttribute{Computed: true, MarkdownDescription: "Library Item display name."},
 	}}

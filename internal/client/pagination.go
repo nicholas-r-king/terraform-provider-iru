@@ -6,9 +6,6 @@ import (
 	"errors"
 )
 
-// Missing count is supported. When a collection declares a total, require it to
-// remain consistent and match the completed unique listing before using absence.
-// Concurrent list changes therefore fail closed rather than erase state.
 type paginationTotal struct {
 	value int
 	known bool
