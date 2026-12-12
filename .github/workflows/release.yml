@@ -48,44 +48,21 @@ jobs:
 
   verify:
     needs: identity
-    name: Native checks / ${{ matrix.os }} / Go ${{ matrix.go }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            go: '1.25.0'
-          - os: ubuntu-24.04
-            go: '1.27.3'
-          - os: ubuntu-24.04-arm
-            go: '1.27.3'
-          - os: macos-15-intel
-            go: '1.27.3'
-          - os: macos-15
-            go: '1.27.3'
+    name: Require passing Tests on main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
-        with:
-          terraform_version: '1.17.0'
-          terraform_wrapper: false
-      - name: Unit, Framework, mock CLI, vet, build, examples and docs
-        if: matrix.go != '1.25.0'
-        run: go run ./tools verify -check-docs
-      - name: Minimum provider Go version
-        if: matrix.go == '1.25.0'
-        run: go run ./tools verify
-      - name: Require a clean generated diff
-        run: git diff --exit-code
+      - name: Wait for the Tests workflow on main to pass for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/release.py main-tests
 
   package:
     needs: verify
