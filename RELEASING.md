@@ -12,9 +12,9 @@ Releases are published by the **Release provider** workflow when the owner pushe
    git push origin v0.2.0-alpha.2
    ```
 
-3. Approve the `registry-release` environment deployment when the build and test jobs pass.
+3. Approve the `registry-release` environment deployment when the package jobs pass.
 
-The workflow builds the Darwin and Linux amd64/arm64 packages twice and compares them, signs the checksums, publishes the GitHub release, then waits for the Terraform Registry to ingest it and runs `terraform init` against the published version. The changelog section becomes the release notes.
+The workflow first waits for the Tests workflow on `main` to pass for the tagged commit, so tag a commit whose `main` CI is green or running. It then builds the Darwin and Linux amd64/arm64 packages twice and compares them, signs the checksums, publishes the GitHub release, then waits for the Terraform Registry to ingest it and runs `terraform init` against the published version. The changelog section becomes the release notes.
 
 Never move or reuse a tag; release a new version instead. If a run fails after creating a draft release, inspect the draft before retrying.
 

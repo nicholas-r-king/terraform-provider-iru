@@ -96,7 +96,7 @@ func TestReleaseArchiveExplicitlyIncludesRootSourceNotice(t *testing.T) {
 	}
 }
 
-func TestTagReleaseRequiresAllNativeGatesBeforeSigningAndPublishing(t *testing.T) {
+func TestTagReleaseRequiresAllGatesBeforeSigningAndPublishing(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "release.yml"))
 	if err != nil {
 		t.Fatal(err)
@@ -125,7 +125,7 @@ func TestTagReleaseRequiresAllNativeGatesBeforeSigningAndPublishing(t *testing.T
 	}
 	for name, required := range map[string][]string{
 		"identity":        {"release.py policy", "tools/release identity", "actions: read", "python3 -I -B -m unittest discover"},
-		"verify":          {"needs: identity", "timeout-minutes: 35", "go run ./tools verify -check-docs", "go: '1.25.0'", "macos-15-intel"},
+		"verify":          {"needs: identity", "actions: read", "release.py main-tests"},
 		"package":         {"needs: verify", "cmp .cache/first-build/*_SHA256SUMS dist/*_SHA256SUMS", "unsigned-release-%s-%s-%s", "GITHUB_RUN_ATTEMPT"},
 		"package-smoke":   {"needs: package", "needs.package.outputs.artifact", "go run ./tools/release smoke", "os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15]"},
 		"publish":         {"needs: [package, package-smoke]", "environment: registry-release", "contents: write", "secrets.GPG_PRIVATE_KEY", "secrets.PASSPHRASE", "bash .github/scripts/publish-release.sh", "needs.package.outputs.artifact", "go run ./tools/release verify", "go run ./tools/release identity"},

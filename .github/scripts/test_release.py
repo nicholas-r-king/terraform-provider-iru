@@ -77,6 +77,21 @@ class ReleasePolicyTests(unittest.TestCase):
         with self.assertRaises(release.ReleaseError):
             release.releases_for_tag(TAG, lambda _: [{"tag_name": "other"}] * 100)
 
+    def test_release_requires_passing_main_tests_for_the_exact_commit(self):
+        def run(status="completed", conclusion="success", **overrides):
+            return dict({"head_sha": SHA, "head_branch": "main", "event": "push", "status": status, "conclusion": conclusion}, **overrides)
+        no_sleep = lambda _: None
+        release.main_tests_passed(SHA, lambda _: {"workflow_runs": [run()]}, no_sleep)
+        responses = iter([{"workflow_runs": []}, {"workflow_runs": [run("in_progress", None)]}, {"workflow_runs": [run()]}])
+        release.main_tests_passed(SHA, lambda _: next(responses), no_sleep)
+        for runs in ([run(conclusion="failure")], [run(head_sha="b" * 40)], [run(head_branch="feature")], [run(event="pull_request")]):
+            with self.assertRaises(release.ReleaseError):
+                release.main_tests_passed(SHA, lambda _, r=runs: {"workflow_runs": r}, no_sleep, deadline_seconds=60)
+        with self.assertRaises(release.ReleaseError):
+            release.main_tests_passed(SHA, lambda _: {"workflow_runs": [run("in_progress", None)]}, no_sleep, deadline_seconds=60)
+        with self.assertRaises(release.ReleaseError):
+            release.main_tests_passed("main", lambda _: {"workflow_runs": [run()]}, no_sleep)
+
     def test_lightweight_and_annotated_tag_identity(self):
         direct = {"object": {"type": "commit", "sha": SHA}}
         self.assertEqual(release.check_tag(TAG, SHA, lambda _: direct), direct["object"])
