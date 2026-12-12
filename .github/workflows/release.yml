@@ -169,7 +169,7 @@ jobs:
         run: |
           go run ./tools/release identity -tag "$RELEASE_TAG" -commit "$RELEASE_COMMIT"
           go run ./tools/release verify -tag "$RELEASE_TAG" -commit "$RELEASE_COMMIT"
-      - name: Sign, verify uploads and publish the new prerelease
+      - name: Sign, verify uploads and publish the release
         id: publish
         env:
           GH_TOKEN: ${{ github.token }}

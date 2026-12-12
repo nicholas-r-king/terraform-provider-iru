@@ -70,7 +70,7 @@ def draft_for_tag(tag, commit, api=None):
     matches = releases_for_tag(tag, api)
     require(len(matches) == 1, "expected exactly one release for this tag; inspect drafts before retrying")
     draft = matches[0]
-    require(draft.get("draft") is True and draft.get("prerelease") is True, "expected a new experimental draft")
+    require(draft.get("draft") is True and draft.get("prerelease") is False, "expected a new draft release")
     require("<!-- iru-release-source=" + commit + " -->" in draft.get("body", ""), "draft provenance does not match")
     return draft
 
@@ -190,7 +190,7 @@ def validate_assets(metadata, directory, tag, commit):
     names = local_assets(directory, tag, commit, True)
     directory = Path(directory)
     require(isinstance(metadata, dict), "invalid release metadata")
-    require(metadata.get("draft") is True and metadata.get("prerelease") is True, "only a new experimental draft can be finalized")
+    require(metadata.get("draft") is True and metadata.get("prerelease") is False, "only a new draft release can be finalized")
     require(metadata.get("tag_name") == tag, "draft release tag does not match")
     require("<!-- iru-release-source=" + commit + " -->" in metadata.get("body", ""), "draft provenance does not match")
     assets = metadata.get("assets", [])

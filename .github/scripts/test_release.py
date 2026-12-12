@@ -64,7 +64,7 @@ class ReleasePolicyTests(unittest.TestCase):
             api.assert_not_called()
 
     def test_draft_lookup_uses_owner_visible_list_and_pagination(self):
-        draft = {"id": 123, "tag_name": TAG, "draft": True, "prerelease": True, "body": "<!-- iru-release-source=" + SHA + " -->"}
+        draft = {"id": 123, "tag_name": TAG, "draft": True, "prerelease": False, "body": "<!-- iru-release-source=" + SHA + " -->"}
         calls = []
         def api(path):
             calls.append(path)
@@ -122,12 +122,12 @@ class ReleasePolicyTests(unittest.TestCase):
             for name in names: (root / name).write_bytes(b"synthetic artifact")
             (root / (prefix + "_SHA256SUMS")).write_text("".join(hashlib.sha256((root / name).read_bytes()).hexdigest() + "  " + name + "\n" for name in names if name.endswith((".zip", "_manifest.json"))))
             assets = [{"name": p.name, "state": "uploaded", "size": p.stat().st_size, "digest": "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()} for p in root.iterdir()]
-            good = {"id": 1, "draft": True, "prerelease": True, "tag_name": TAG, "target_commitish": SHA, "body": "<!-- iru-release-source=" + SHA + " -->", "assets": assets}
+            good = {"id": 1, "draft": True, "prerelease": False, "tag_name": TAG, "target_commitish": SHA, "body": "<!-- iru-release-source=" + SHA + " -->", "assets": assets}
             self.assertEqual(release.validate_assets(good, root, TAG, SHA), 1)
-            for change in ("published", "stable", "wrong-source", "no-provenance", "missing", "duplicate", "wrong-hash", "incomplete"):
+            for change in ("published", "github-prerelease", "wrong-source", "no-provenance", "missing", "duplicate", "wrong-hash", "incomplete"):
                 data = copy.deepcopy(good)
                 if change == "published": data["draft"] = False
-                if change == "stable": data["prerelease"] = False
+                if change == "github-prerelease": data["prerelease"] = True
                 if change == "wrong-source": data["tag_name"] = "v0.1.0-alpha.1"
                 if change == "no-provenance": data["body"] = ""
                 if change == "missing": data["assets"].pop()
@@ -275,7 +275,7 @@ if name=='gh':
         body=pathlib.Path(args[args.index('--notes-file')+1]).read_text()
         assets=[dict(name=p.name,state='uploaded',size=p.stat().st_size,digest='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()) for p in (root/'dist').iterdir()]
         if mode=='wrong-digest': assets[0]['digest']='sha256:'+'0'*64
-        data=dict(id=123,draft=True,prerelease=True,tag_name=settings['tag'],target_commitish=settings['commit'],body=body,assets=assets,html_url='https://github.com/nicholas-r-king/terraform-provider-iru/releases/tag/'+settings['tag'])
+        data=dict(id=123,draft=True,prerelease=False,tag_name=settings['tag'],target_commitish=settings['commit'],body=body,assets=assets,html_url='https://github.com/nicholas-r-king/terraform-provider-iru/releases/tag/'+settings['tag'])
         (root/'metadata').write_text(json.dumps(data)); sys.exit(0)
     assert args[0]=='api'
     path=next(x for x in args if x.startswith('repos/'))
