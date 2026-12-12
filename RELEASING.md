@@ -16,6 +16,8 @@ Releases are published by the **Release provider** workflow when the owner pushe
 
 The workflow first waits for the Tests workflow on `main` to pass for the tagged commit, so tag a commit whose `main` CI is green or running. It then builds the Darwin and Linux amd64/arm64 packages twice and compares them, signs the checksums, publishes the GitHub release, then waits for the Terraform Registry to ingest it and runs `terraform init` against the published version. The changelog section becomes the release notes.
 
+Releases are not flagged as pre-releases on GitHub, because the Terraform Registry ignores those; the `-alpha` version still keeps Terraform from selecting them automatically.
+
 Never move or reuse a tag; release a new version instead. If a run fails after creating a draft release, inspect the draft before retrying.
 
 ## One-time setup

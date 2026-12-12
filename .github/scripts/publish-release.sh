@@ -65,20 +65,21 @@ while IFS= read -r name; do assets+=("dist/$name"); done < "$work/assets"
 
 stage=draft-creation
 python3 .github/scripts/release.py release-absent
-gh release create "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" --verify-tag --draft --prerelease --latest=false --title "$RELEASE_TAG" --notes-file "$work/notes.md"
+gh release create "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" --verify-tag --draft --latest=false --title "$RELEASE_TAG" --notes-file "$work/notes.md"
 stage=uploaded-assets
 # The by-tag endpoint doesn't return drafts.
+# The Terraform Registry ignores GitHub pre-releases, so the flag stays off.
 python3 .github/scripts/release.py draft > "$work/release.json"
 release_id=$(python3 .github/scripts/release.py assets --metadata "$work/release.json")
 python3 .github/scripts/release.py tag > "$work/tag-final.json"
 cmp "$work/tag-before.json" "$work/tag-final.json"
-printf '{"draft":false,"prerelease":true,"make_latest":"false"}\n' > "$work/publish.json"
+printf '{"draft":false,"prerelease":false,"make_latest":"false"}\n' > "$work/publish.json"
 stage=publication
 gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" --input "$work/publish.json" > "$work/published.json"
 python3 - "$work/published.json" "$RELEASE_TAG" <<'PY'
 import json,sys
 data=json.load(open(sys.argv[1]))
-if data.get('draft') is not False or data.get('prerelease') is not True or data.get('tag_name')!=sys.argv[2]:
+if data.get('draft') is not False or data.get('prerelease') is not False or data.get('tag_name')!=sys.argv[2]:
     raise SystemExit('release publication was not confirmed; inspect before retrying')
 print('Published '+data['html_url'])
 PY
