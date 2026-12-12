@@ -75,6 +75,23 @@ def draft_for_tag(tag, commit, api=None):
     return draft
 
 
+def main_tests_passed(commit, api=gh_api, sleep=time.sleep, deadline_seconds=2400, interval=30):
+    require(re.fullmatch(r"[a-f0-9]{40}", commit or ""), "an exact source SHA is required")
+    waited = 0
+    while True:
+        data = api("actions/workflows/test.yml/runs?branch=main&event=push&per_page=20&head_sha=" + commit)
+        runs = data.get("workflow_runs")
+        require(isinstance(runs, list), "invalid workflow run listing")
+        runs = [r for r in runs if isinstance(r, dict) and r.get("head_sha") == commit and r.get("head_branch") == "main" and r.get("event") == "push"]
+        if any(r.get("status") == "completed" and r.get("conclusion") == "success" for r in runs):
+            return
+        pending = [r for r in runs if r.get("status") != "completed"]
+        require(pending or not runs, "the Tests workflow failed on main for this commit")
+        require(waited < deadline_seconds, "timed out waiting for the Tests workflow on main for this commit")
+        sleep(interval)
+        waited += interval
+
+
 def check_tag(tag, commit, api=gh_api):
     identity(tag, commit)
     obj = api("git/ref/tags/" + tag).get("object", {})
@@ -263,7 +280,7 @@ def registry(tag, commit, directory, fingerprint):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("policy", "tag", "notes", "assets", "local-assets", "signing-key", "registry", "release-absent", "draft"))
+    parser.add_argument("action", choices=("policy", "tag", "notes", "assets", "local-assets", "signing-key", "registry", "release-absent", "draft", "main-tests"))
     parser.add_argument("--tag", default=os.environ.get("RELEASE_TAG", ""))
     parser.add_argument("--commit", default=os.environ.get("RELEASE_COMMIT", ""))
     parser.add_argument("--dir", default="dist")
@@ -287,6 +304,8 @@ def main():
     elif args.action == "release-absent":
         identity(args.tag, args.commit)
         require(not releases_for_tag(args.tag), "a release or draft already exists; reconcile it before retrying")
+    elif args.action == "main-tests":
+        main_tests_passed(args.commit)
     elif args.action == "draft":
         print(json.dumps(draft_for_tag(args.tag, args.commit), sort_keys=True))
     else:
